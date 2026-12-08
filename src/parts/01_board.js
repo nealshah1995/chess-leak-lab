@@ -1,6 +1,6 @@
 /* ---------- board, sounds, move navigator, settings ---------- */
 const OPT=Object.assign({theme:'wood',coords:true,dots:true,anim:200,sound:true,reply:500,hints:'fade',tsec:10},LS.get('opts',{}));if(!LS.get('skin2',0)){LS.set('skin2',1);if(OPT.theme==='green'){OPT.theme='wood';LS.set('opts',OPT)}}
-const THEMES={green:['Green','#ebecd0','#739552'],brown:['Brown','#f0d9b5','#b58863'],blue:['Blue','#dee3e6','#8ca2ad'],slate:['Slate','#e4e6e9','#7d8796'],purple:['Purple','#ebe5f4','#8b79b8'],wood:['Walnut','#e8cfa6','#9b6b43']};
+const THEMES={green:['Sage','#e4e7da','#87987a'],brown:['Brown','#f0d9b5','#b58863'],blue:['Blue','#dee3e6','#8ca2ad'],slate:['Slate','#e4e6e9','#7d8796'],purple:['Purple','#ebe5f4','#8b79b8'],wood:['Walnut','#e8cfa6','#9b6b43']};
 function applyTheme(){const t=THEMES[OPT.theme]||THEMES.green;let r='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2)r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${t[1]}"/><g fill="${t[2]}">${r}</g></svg>`;
  $('#bth').textContent=`cg-board{background-image:url("data:image/svg+xml,${encodeURIComponent(svg)}")}:root{--sqL:${t[1]};--sqD:${t[2]}}`}

@@ -65,8 +65,8 @@ Black and white, like the pieces. Colour (green, red, orange, gold) only where i
 
 ## Open items before a public launch
 
-- Rename the "Game review" page and the Brilliant / Great / Miss labels (Chess.com asks third-party tools not to reuse its feature names).
-- Decide the licence (see `THIRD-PARTY.md`): the board library is GPL-3.0, so a public site must offer this source code unless the board is replaced.
+- Chess.com asks third-party tools not to reuse its feature names, move-classification glyphs, board colours or UI. Done so far: "Game breakdown" (not "Game review"), labels Sacrifice / Only move / Strong / Theory / Missed chance in our own colours, the "Sage" board in place of Chess.com's green. Keep new features clear of their names and look.
+- The project is GPL-3.0 (`LICENSE`) because the board library is. The GitHub repository must be public, and the About page links to it.
 - Host the engine files and the Maia model on the site itself instead of public CDNs.
 - Bundle a puzzle set instead of calling the Lichess puzzle API.
-- Add a privacy policy and terms page (needed now that accounts store data) and link them from Google's sign-in consent screen. Add a credits page. Test with real accounts on Safari, Firefox and phones.
+- Privacy and terms (`#privacy`) and About and credits (`#about`) live in `src/body.html`. Update both when data handling or third-party services change. Link `#privacy` from Google's sign-in consent screen. Test with real accounts on Safari, Firefox and phones.
