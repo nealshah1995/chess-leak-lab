@@ -10,8 +10,8 @@ CNT={}
 import base64, gzip, re
 CLOUD=bool(os.environ.get('CLOUD')); DB={}; MOCK={'uid':'u1','reads':0,'writes':0}
 if CLOUD:
-    for x,y in [("const FBCFG=null;","const FBCFG={apiKey:'test-key',authDomain:'cll-test.firebaseapp.com',projectId:'cll-test',appId:'1:1:web:1'};"),
-                ("M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())","M.signInAnonymously(CL.auth)"),
+    H,nsub=re.subn(r"const FBCFG=(null|\{[^}]*\});","const FBCFG={apiKey:'test-key',authDomain:'cll-test.firebaseapp.com',projectId:'cll-test',appId:'1:1:web:1'};",H,count=1); assert nsub==1
+    for x,y in [("M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())","M.signInAnonymously(CL.auth)"),
                 ("CL_WAIT=20000","CL_WAIT=1200"),("cloudSync('auto')},30000)","cloudSync('auto')},1200)")]:
         assert x in H, x
         H=H.replace(x,y)

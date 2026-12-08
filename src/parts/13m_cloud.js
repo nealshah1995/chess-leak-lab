@@ -1,8 +1,9 @@
 
 /* ---------- accounts: optional Google sign-in; progress, settings and analysis saved to the user's account (Firebase) ---------- */
-// To switch accounts on, set FBCFG to the firebaseConfig object from the Firebase console. While it is null the feature is hidden and nothing is loaded.
+// FBCFG is the web config of the owner's Firebase project (public by design; the Firestore rule protects the data). Set it to null to switch accounts off: the feature is then hidden and nothing is loaded.
+// The Analytics measurementId is left out on purpose: the site does not load Firebase Analytics.
 // Stored per user: users/{uid}/s/kv (all synced settings in one document), users/{uid}/s/ix (index of analysis buckets), users/{uid}/an/00..0f (analysis, 16 buckets).
-const FBCFG=null;
+const FBCFG={apiKey:"AIzaSyBv10U5yus8WznE2xBlsC3yn4lxI4fyxUI",authDomain:"chess-leak-lab.firebaseapp.com",projectId:"chess-leak-lab",storageBucket:"chess-leak-lab.firebasestorage.app",messagingSenderId:"801688045694",appId:"1:801688045694:web:871a9769ce187651a6b02f"};
 const FBU='https://www.gstatic.com/firebasejs/13.4.0/',CL_NB=16,CL_MAX=950000,CL_WAIT=20000;
 const CL={on:!!FBCFG,m:null,fs:null,auth:null,db:null,user:null,st:'off',msg:'',last:0,busy:false,again:null,dkv:false,dan:false,timer:null,atimer:null,loading:null,touched:false,stale:false,hid:0,open:false,warn:false};
 const KV_REAL=['srs','spar','why','gencourses','repst','stats','focus','scan','eplay','lpstat','sppos'];

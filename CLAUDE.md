@@ -37,7 +37,7 @@ All parts are concatenated inside a single `{ }` block in one `<script>`. Conseq
 
 All of it is in `src/parts/13m_cloud.js`.
 
-- `FBCFG` at the top of that file holds the Firebase web config. While it is `null` the feature is hidden and nothing is loaded from Google. The config is public by design; the Firestore rules protect the data.
+- `FBCFG` at the top of that file holds the Firebase web config of the owner's project (`chess-leak-lab`). Setting it to `null` hides the feature and nothing is loaded from Google. Sign-in only works on the domains authorised in the Firebase console (chessleaklab.com and its subdomains, localhost). The config is public by design; the Firestore rules protect the data.
 - The Firebase SDK (version pinned in `FBU`) is loaded from gstatic only when someone signs in, or was signed in on their last visit.
 - Stored per user in Firestore: `users/{uid}/s/kv` (every synced setting in one document, each with a last-changed time), `users/{uid}/s/ix` (index of analysis buckets), `users/{uid}/an/00`..`0f` (saved analysis in 16 buckets). Documents are gzipped JSON and must stay under 1 MiB.
 - Required Firestore rule: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`

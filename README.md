@@ -23,7 +23,7 @@ It is a static site: publish the `public` folder. No build command or server is 
 
 ## Accounts
 
-Google sign-in and saving to an account are optional and run on Firebase. They stay switched off until the Firebase web config is set as `FBCFG` in `src/parts/13m_cloud.js`. `replit.md` lists the Firebase console setup and the security rule.
+Google sign-in and saving to an account are optional and run on Firebase. They are switched on by the Firebase web config in `FBCFG` in `src/parts/13m_cloud.js`; set it to `null` to switch them off. `replit.md` lists the Firebase console setup and the security rule.
 
 ## Licence
 
