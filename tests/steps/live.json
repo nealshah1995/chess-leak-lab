@@ -1,0 +1,7 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=150;document.querySelector('#nAn').value=60;document.querySelector('#depth').value='10';return 1})()",
+"js:document.querySelector('#go').click()","until:!!document.querySelector('.anlive')","wait2500",
+"js:JSON.stringify({hash:location.hash,live:document.querySelector('.anlive').innerText,rows:[...document.querySelectorAll('#hmRecent .racc')].map(e=>e.innerText)})","shot",
+"js:location.hash='#stats'","wait3000","js:JSON.stringify({live:(document.querySelector('#stBody .anlive')||{}).innerText,an:document.querySelector('.stfigs').innerText.replace(/\\n/g,' ')})","shot",
+"wait3000","js:document.querySelector('.stfigs').innerText.replace(/\\n/g,' ')",
+"js:(()=>{document.querySelector('[data-anstop]').click();return 'stop'})()","wait2500",
+"js:JSON.stringify({live:!!document.querySelector('.anlive'),prog:document.querySelector('#progT').innerText})"]

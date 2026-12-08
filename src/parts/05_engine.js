@@ -34,11 +34,11 @@ function toWhite(r,fen){if(!r)return{c:0,pv:[]};if(r.alt&&r.alt.pv&&r.alt.pv.len
 async function analyzeAll(list,depth,prog){const sc=S.scope||0;let have=0;if(S.redo)for(const g of list)g.ev=null;else for(const g of list){if(g.ev&&hasCached(g,depth,sc)){have++;continue}const ev=await cachedEv(g,depth,sc);if(ev){g.ev=ev;have++}else g.ev=null}
  const todo=list.filter(g=>!g.ev);if(!todo.length){prog(`All ${fmt(list.length)} games were already analyzed: loaded from your saved analysis.`,1);return}
  const first=new Engine();if(!(await first.ready)){first.kill();throw new Error('no analysis engine could load. Check your internet connection and try again.')}
- const K=Math.min(poolSize(),todo.length);const pool=[first,...Array.from({length:K-1},()=>new Engine())];let next=0,done=0;const t0=Date.now();let lastR=0;
+ ANL.on=true;ANL.done=0;ANL.total=todo.length;ANL.have=have;ANL.eta=0;ANL.set=new Set(todo);anTick();const K=Math.min(poolSize(),todo.length);const pool=[first,...Array.from({length:K-1},()=>new Engine())];let next=0,done=0;const t0=Date.now();let lastR=0;
  prog(`${have?`Loaded ${fmt(have)} saved games instantly, `:''}analyzing ${fmt(todo.length)} new game${todo.length>1?'s':''}…`,have/list.length);
  async function worker(e){while(!stopFlag&&next<todo.length){const g=todo[next++];const key=`ev:${g.site}:${g.id}:${depth}`+(sc?':s'+sc:'');const lim=sc?Math.min(g.fens.length,sc+1):g.fens.length;
    const ev=[];for(let i=0;i<lim;i++){if(stopFlag)return;const f=g.fens[i];if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;ev.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}ev.push(toWhite(await e.go(f,depth),f))}
-   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
+   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;ANL.done=done;ANL.eta=el*(todo.length-done);ANL.set.delete(g);anTick(g);prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
    if(Date.now()-lastR>Math.max(4000,G.length*4)){lastR=Date.now();renderAll()}}}
- try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());renderStore()}}
+ try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());ANL.on=false;ANL.set=new Set();anTick();renderStore()}}
 

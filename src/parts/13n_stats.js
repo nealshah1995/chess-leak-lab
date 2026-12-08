@@ -81,7 +81,7 @@ function stData(){const all=G.filter(ofOk),sp=Object.entries(all.reduce((c,g)=>(
 
 function renderStats(){const el=$('#stBody');if(!el)return;STDIRTY=false;if(!G.length){el.innerHTML='<h2>Stats</h2><div class="empty">Pull your games first, on Games &amp; filters.</div>';return}
  const D=stData(),{GS,AN}=D,n=GS.length,spName=s=>s[0].toUpperCase()+s.slice(1);
- const head=`<div class="phead"><div><h2>Stats</h2><p class="mut" style="margin:0;max-width:70ch">Your numbers for one time control over a period. Results use every game; accuracy and move quality use the games Stockfish has analyzed.</p></div></div>${ofBanner()}
+ const head=`<div class="phead"><div><h2>Stats</h2><p class="mut" style="margin:0;max-width:70ch">Your numbers for one time control over a period. Results use every game; accuracy and move quality use the games Stockfish has analyzed.</p></div></div>${ofBanner()}<div class="anslot">${anLiveHtml()}</div>
  <div class="stfil"><div class="seg2" role="group" aria-label="Time control">${D.sp.map(([s,c])=>`<button type="button" data-stsp="${s}" class="${s===STF.sp?'on':''}">${spName(s)} <span class="mut">${fmt(c)}</span></button>`).join('')}</div><div class="seg2" role="group" aria-label="Period">${ST_PER.map(([k,l])=>`<button type="button" data-stper="${k}" class="${k===STF.per?'on':''}">${l}</button>`).join('')}</div></div>`;
  if(!n){el.innerHTML=head+'<div class="empty">No games match. Try a longer period.</div>';return}
  const wr=D.tot.W/n*100,rp=GS.filter(g=>g.my>0).map(g=>({x:g.ts,v:g.my,t:`${stDay(g.ts)}: ${g.my} (${{W:'won',L:'lost',D:'drew'}[g.res]} against ${g.oppName})`}));

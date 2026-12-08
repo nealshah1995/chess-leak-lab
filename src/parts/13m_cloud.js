@@ -24,9 +24,17 @@ function cloudWhy(e){const c=String(e&&e.code||''),m=String(e&&e.message||e||'')
  if(/permission-denied|unauthenticated/.test(c))return'Your account refused the save. Sign out and in again.';
  if(/resource-exhausted/.test(c))return'Saving is busy right now. It will retry.';
  return'Could not save. It will retry.'}
-async function cloudSignIn(){if(!CL.on||CL.st==='load')return;CL.st='load';renderAcct();
- try{await cloudLoad();const M=CL.m;await M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())}catch(e){const w=CL.m?cloudWhy(e):'Sign-in could not load. Check your connection and try again.';if(w)toast(w)}
+// The Google window must open in the same click, or browsers (Safari and phones above all) block it. So the sign-in code is
+// loaded ahead of time (cloudWarm) and signInWithPopup is called with nothing awaited before it.
+async function cloudSignIn(){if(!CL.on||CL.st==='load')return;
+ if(!CL.auth){CL.st='load';renderAcct();try{await cloudLoad()}catch(e){CL.st='off';renderAcct();toast('Sign-in could not load. Check your connection and try again.');return}
+  if(CL.user){renderAcct();return}CL.st='off';renderAcct()}
+ let p;try{const M=CL.m;p=M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())}catch(e){p=Promise.reject(e)}
+ CL.st='load';renderAcct();
+ try{await p}catch(e){const c=String(e&&e.code||'');console.warn('sign-in failed',c,e&&e.message);
+  const w=/popup-blocked/.test(c)?'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then press Sign in again.':/unauthorized-domain/.test(c)?'Sign-in is not switched on for '+location.hostname+' yet.':/operation-not-supported|web-storage-unsupported/.test(c)?'This browser blocks the storage sign-in needs. Try outside private browsing, or in Chrome or Safari directly.':cloudWhy(e);if(w)toast(w)}
  if(!CL.user)CL.st='off';renderAcct()}
+function cloudWarm(){if(CL.on&&!CL.loading)cloudLoad().catch(()=>{})}
 async function cloudOut(wipe){if(!CL.user)return;try{if(CL.dkv&&!CL.stale&&!CL.busy)await cloudSync('auto')}catch(e){}
  try{await CL.m.signOut(CL.auth)}catch(e){}
  if(wipe){await devWipe();try{localStorage.removeItem('cll.cloud');sessionStorage.setItem('cll.note','Signed out. This device was cleared.')}catch(e){}location.reload()}else toast('Signed out. Your progress stays on this device.')}
@@ -130,6 +138,7 @@ if(CL.on){
  const nv=$('#valAcct');if(nv)nv.innerHTML='<b>No account needed</b><span>Type a username and go. Your games are analyzed in your browser. Sign in with Google only if you want your progress on every device.</span>';
  setInterval(()=>{if(CL.user&&!CL.open&&CL.st==='in')renderAcct()},60000);
  if(LS.get('acct',null))setTimeout(()=>cloudLoad().catch(e=>{CL.st='err';CL.msg=cloudWhy(e)||'Could not reach your account.';renderAcct()}),60);
+ else setTimeout(cloudWarm,1500);
 }
 renderAcct();
 try{const n=sessionStorage.getItem('cll.note');if(n){sessionStorage.removeItem('cll.note');setTimeout(()=>toast(n),700)}}catch(e){}

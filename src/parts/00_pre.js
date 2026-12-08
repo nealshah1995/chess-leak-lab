@@ -6,6 +6,8 @@ const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams
 let CLD=null,LSTS=(()=>{try{return JSON.parse(localStorage.getItem('cll._ts'))||{}}catch(e){return{}}})();
 function LSCH(k,t){if(CL_LOCAL.has(k))return;LSTS[k]=t||Date.now();try{localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}if(CLD)CLD.kv()}
 function anDirty(k){if(CLD)CLD.an(k)}
+// Live state of a running analysis, read by the Home and Stats pages so they can fill in while the engine works.
+const ANL={on:false,done:0,total:0,have:0,eta:0,set:new Set(),last:0};
 // Lichess asks clients to wait a full minute after a 429 answer. Every Lichess request goes through liOk/liSaw.
 let LIHOLD=0;const liOk=()=>Date.now()>=LIHOLD,liSaw=r=>{if(r&&r.status===429)LIHOLD=Date.now()+61000;return r};
 const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{const s=JSON.stringify(v),o=localStorage.getItem('cll.'+k);localStorage.setItem('cll.'+k,s);if(s!==o)LSCH(k)}catch(e){}}};

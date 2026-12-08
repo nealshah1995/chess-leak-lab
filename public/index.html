@@ -775,6 +775,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .stgrid{width:100%;border-collapse:separate;border-spacing:6px}.stgrid th{font-size:13.5px;text-align:left;font-weight:650;white-space:nowrap}.stgrid thead th{text-align:center}.stgrid td{text-align:center;font-size:20px;font-weight:720;padding:14px 6px;border:1px solid var(--line);border-radius:4px;font-variant-numeric:tabular-nums}
 .stop{margin:0 0 12px}.stop .hrow{font-size:14.5px}
 #stTip{position:fixed;z-index:95;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;font-weight:600;padding:6px 9px;border-radius:4px;max-width:280px}#stTip[hidden]{display:none}
+/* recent games rows and the live analysis strip */
+.rgame{gap:14px}.rbar{width:4px;align-self:stretch;min-height:34px;border-radius:2px;background:var(--mut);flex:none}.rbar.W{background:var(--good)}.rbar.L{background:var(--bad)}
+.rgame .ptx{flex:1;min-width:0}.rgame .ptx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rmv{font-size:13.5px;color:var(--mut);white-space:nowrap}.racc{min-width:6.2em;text-align:right;font-size:13.5px}.racc b{font-size:19px;font-weight:760;font-stretch:92%;font-variant-numeric:tabular-nums}.racc small{font-size:12px;font-weight:600;color:var(--mut);margin-left:1px}
+.rwait::after{content:"";display:inline-block;width:.55em;height:.55em;margin-left:.45em;border-radius:50%;background:var(--mut);animation:rwait 1.1s ease-in-out infinite}@keyframes rwait{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.rwait::after{animation:none}}
+@media(max-width:560px){.rmv{display:none}}
+.anslot:empty{display:none}.anlive{background:var(--card);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;margin:0 0 16px;display:grid;gap:8px}.anlive .mut{font-size:13.5px}.anlive .pg i{background:var(--ink)}
 </style>
 
 <section class="view band" id="v-repertoire"><div class="wrap">
@@ -829,7 +835,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
  <p>This is stored with Google Firebase, in the United States, and each account can read only its own data. It is used only to run this site. It is not sold, shared, or used for advertising. Your Lichess token, if you add one, never leaves your browser.</p>
  <p>To delete your account and everything saved to it, open your account in the menu and choose <b>Delete account and saved data</b>. It is removed straight away.</p>
  <h3>Services the site calls</h3>
- <p>To work, the page fetches data from other services, which see your IP address the way any website does: Chess.com and Lichess (your games, puzzles, the tablebase and explorer), jsDelivr, cdnjs and Hugging Face (engine and model files), Google Fonts (the typeface), and, if you sign in, Google. There are no ads, no analytics and no tracking cookies.</p>
+ <p>To work, the page fetches data from other services, which see your IP address the way any website does: Chess.com and Lichess (your games, puzzles, the tablebase and explorer), jsDelivr, cdnjs and Hugging Face (engine and model files), Google Fonts (the typeface), and Google (the sign-in code loads with the page; your account is contacted only if you sign in). There are no ads, no analytics and no tracking cookies.</p>
  <h3>Terms</h3>
  <p>The site is provided free, as is, without any warranty. Engine analysis can be wrong. Do not use the site to get help during a game you are playing; that breaks the fair-play rules of Chess.com and Lichess. Do not use it in a way that overloads it or the services it relies on. We may change or remove features, and may update this page; the date above shows the latest version.</p>
  <h3>Questions</h3>
@@ -1045,6 +1051,8 @@ const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams
 let CLD=null,LSTS=(()=>{try{return JSON.parse(localStorage.getItem('cll._ts'))||{}}catch(e){return{}}})();
 function LSCH(k,t){if(CL_LOCAL.has(k))return;LSTS[k]=t||Date.now();try{localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}if(CLD)CLD.kv()}
 function anDirty(k){if(CLD)CLD.an(k)}
+// Live state of a running analysis, read by the Home and Stats pages so they can fill in while the engine works.
+const ANL={on:false,done:0,total:0,have:0,eta:0,set:new Set(),last:0};
 // Lichess asks clients to wait a full minute after a 429 answer. Every Lichess request goes through liOk/liSaw.
 let LIHOLD=0;const liOk=()=>Date.now()>=LIHOLD,liSaw=r=>{if(r&&r.status===429)LIHOLD=Date.now()+61000;return r};
 const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{const s=JSON.stringify(v),o=localStorage.getItem('cll.'+k);localStorage.setItem('cll.'+k,s);if(s!==o)LSCH(k)}catch(e){}}};
@@ -1304,13 +1312,13 @@ function toWhite(r,fen){if(!r)return{c:0,pv:[]};if(r.alt&&r.alt.pv&&r.alt.pv.len
 async function analyzeAll(list,depth,prog){const sc=S.scope||0;let have=0;if(S.redo)for(const g of list)g.ev=null;else for(const g of list){if(g.ev&&hasCached(g,depth,sc)){have++;continue}const ev=await cachedEv(g,depth,sc);if(ev){g.ev=ev;have++}else g.ev=null}
  const todo=list.filter(g=>!g.ev);if(!todo.length){prog(`All ${fmt(list.length)} games were already analyzed: loaded from your saved analysis.`,1);return}
  const first=new Engine();if(!(await first.ready)){first.kill();throw new Error('no analysis engine could load. Check your internet connection and try again.')}
- const K=Math.min(poolSize(),todo.length);const pool=[first,...Array.from({length:K-1},()=>new Engine())];let next=0,done=0;const t0=Date.now();let lastR=0;
+ ANL.on=true;ANL.done=0;ANL.total=todo.length;ANL.have=have;ANL.eta=0;ANL.set=new Set(todo);anTick();const K=Math.min(poolSize(),todo.length);const pool=[first,...Array.from({length:K-1},()=>new Engine())];let next=0,done=0;const t0=Date.now();let lastR=0;
  prog(`${have?`Loaded ${fmt(have)} saved games instantly, `:''}analyzing ${fmt(todo.length)} new game${todo.length>1?'s':''}…`,have/list.length);
  async function worker(e){while(!stopFlag&&next<todo.length){const g=todo[next++];const key=`ev:${g.site}:${g.id}:${depth}`+(sc?':s'+sc:'');const lim=sc?Math.min(g.fens.length,sc+1):g.fens.length;
    const ev=[];for(let i=0;i<lim;i++){if(stopFlag)return;const f=g.fens[i];if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;ev.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}ev.push(toWhite(await e.go(f,depth),f))}
-   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
+   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;ANL.done=done;ANL.eta=el*(todo.length-done);ANL.set.delete(g);anTick(g);prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
    if(Date.now()-lastR>Math.max(4000,G.length*4)){lastR=Date.now();renderAll()}}}
- try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());renderStore()}}
+ try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());ANL.on=false;ANL.set=new Set();anTick();renderStore()}}
 
 /* ---------- derivation ---------- */
 function pieceCount(f){const b=f.split(' ')[0];const c={w:{q:0,r:0,b:0,n:0,p:0},b:{q:0,r:0,b:0,n:0,p:0}};for(const ch of b){const l=ch.toLowerCase();if('qrbnp'.includes(l))c[ch===l?'b':'w'][l]++}return c}
@@ -1962,6 +1970,14 @@ function markDone(id){const done=doneToday();if(!done.includes(id))done.push(id)
 const HI={puz:'<path d="M10 3h4v3a2 2 0 1 0 0 4v4h-3a2 2 0 1 1-4 0H3v-4a2 2 0 1 0 0-4V3z"/>',op:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',sp:'<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',rv:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',vd:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',ok:'<path d="M5 12l5 5L20 7"/>'};
 const hic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI[k]}</svg>`;
 let homeActs={};
+const agoTxt=ts=>{const d=(Date.now()-ts)/864e5;return d<1?'today':d<2?'yesterday':d<30?Math.floor(d)+' days ago':d<365?Math.floor(d/30)+' mo ago':Math.floor(d/365)+' y ago'};
+function recentHtml(){return G.slice().sort((a,b)=>b.ts-a.ts).slice(0,8).map(g=>{let acc='';if(g.ev){const{C}=stCls(g),me=g.me==='w'?0:1,a=C.filter((c,i)=>c&&i%2===me).map(c=>c.acc);if(a.length)acc=stAvg(a)}
+ return`<button type="button" class="rgame" data-gi="${G.indexOf(g)}"><i class="rbar ${g.res}" title="${{W:'Won',L:'Lost',D:'Drawn'}[g.res]}"></i><span class="ptx"><b>${esc(g.oppName)} <span class="mut">${g.opp||''}</span></b><span>${g.speed[0].toUpperCase()+g.speed.slice(1)}, ${sideN(g.me)}, ${esc(g.fam)}, ${g.ts?agoTxt(g.ts):esc(g.date)}</span></span><span class="rmv">${Math.ceil(g.mv.length/2)} moves</span><span class="racc">${acc!==''?`<b>${acc.toFixed(1)}<small>%</small></b>`:ANL.set.has(g)?'<span class="mut rwait">analyzing</span>':'<span class="mut">not analyzed</span>'}</span></button>`}).join('')}
+// One live strip, shown on Home and Stats while the engine runs. anTick is called by analyzeAll after every finished game.
+function anLiveHtml(){if(!ANL.on)return'';const f=ANL.total?(ANL.have+ANL.done)/(ANL.have+ANL.total):0,m=Math.max(1,Math.round(ANL.eta/60000));return`<div class="anlive"><div class="hrow"><b>Analyzing with ${esc(ENGNAME)}: ${fmt(ANL.done)} of ${fmt(ANL.total)} games${ANL.done?`, about ${m} min left`:''}</b><button type="button" class="btn sm" data-anstop>Stop</button></div><div class="pg"><i style="width:${(f*100).toFixed(1)}%"></i></div><span class="mut">This page fills in as each game finishes. You can start training now.</span></div>`}
+function anTick(g){$$('.anslot').forEach(e=>{e.innerHTML=anLiveHtml()});const r=$('#hmRecent');if(r&&G.length)r.innerHTML=recentHtml();
+ if(stOn()&&(!g||Date.now()-ANL.last>2500)){ANL.last=Date.now();renderStats()}else STDIRTY=true}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-anstop]')){const b=$('#stop');if(b)b.click()}});
 function renderHome(){const el=$('#hmBody');if(!G.length){el.innerHTML=`<div class="welcome"><h2>Welcome to Chess Leak Lab</h2><p class="mut" style="max-width:60ch">It finds the mistakes you keep repeating in your own games and turns them into training. Three steps:</p>
  <ol class="steps"><li><b>Connect your account.</b> Enter your Chess.com or Lichess username.</li><li><b>Let Stockfish analyze.</b> It runs in your browser; you can stop and resume any time.</li><li><b>Train your leaks.</b> Puzzles from your games, opening courses, sparring and video lessons.</li></ol><a class="btn pri" href="#setup">Get started</a></div>`;return}
  const A=G.filter(g=>g.ev),done=doneToday();const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
@@ -1982,12 +1998,13 @@ function renderHome(){const el=$('#hmBody');if(!G.length){el.innerHTML=`<div cla
  const r0=rp[0]?.my,r1=rp[rp.length-1]?.my;const t=G.reduce((a,g)=>(a[g.res]++,a),{W:0,D:0,L:0});
  const recent=G.slice().sort((a,b)=>b.ts-a.ts).slice(0,6);
  el.innerHTML=`<div class="phead"><div><h2>${esc(USER)}</h2><p class="mut" style="margin:0">${fmt(G.length)} games from ${esc(SITE_NAME())}, ${fmt(A.length)} analyzed by ${ENGNAME}</p></div><div class="btns"><a class="btn" href="#setup">Change games</a><button class="btn" id="hmSync" type="button">Check for new games</button><button class="btn pri" id="hmMore" type="button">Analyze more games</button></div></div>
+ <div class="anslot">${anLiveHtml()}</div>
  ${focusHtml()}
  <div class="hgrid"><div class="card"><div class="hrow"><h3 style="margin:0">Today's plan</h3><span class="mut" style="font-size:14px">${nd} of ${items.length} done</span></div><div class="pg" style="margin:10px 0 14px"><i style="width:${items.length?nd/items.length*100:0}%"></i></div>
   <div class="plan">${items.map(it=>{const d=done.includes(it[0]);return`<div class="pitem${d?' done':''}"><span class="pic">${hic(d?'ok':it[1])}</span><span class="ptx"><b>${esc(it[2])}</b><span>${esc(it[3])}</span></span><button class="btn sm${d?'':' pri'}" data-home="${it[0]}" type="button">${d?'Again':esc(it[4])}</button></div>`}).join('')||'<p class="mut">Analyze some games to build your plan.</p>'}</div></div>
   <div class="card"><h3 style="margin:0 0 2px">${tc?tc[0].toUpperCase()+tc.slice(1):''} rating</h3><p class="mut" style="margin:0;font-size:14px">${r1?`Now ${r1}${r0&&r1!==r0?`, ${r1>r0?'+':''}${r1-r0} over these games`:''}`:'No rating data'}, score ${pct((t.W+t.D/2)/G.length*100)} (${t.W}W ${t.D}D ${t.L}L)</p><div class="fig" style="min-height:150px" id="hmFig"><svg></svg></div>${progTiles()}</div></div>
  ${L.length?`<div class="card hleak"><span class="k">Biggest leak</span><div><b>${esc(L[0].t)}</b><p style="margin:2px 0 0">${esc(L[0].p)}</p></div><a class="btn" href="#overview">See all leaks</a></div>`:''}
- <div class="card"><div class="hrow"><h3 style="margin:0">Recent games</h3><a href="#games">All games</a></div><div class="rgames">${recent.map(g=>`<button type="button" class="rgame" data-gi="${G.indexOf(g)}"><span class="rres ${g.res}">${g.res}</span><span class="ptx"><b>${esc(g.oppName)} <span class="mut">${g.opp||''}</span></b><span>${esc(g.fam)}, ${sideN(g.me)}, ${esc(g.date)}</span></span>${g.ms&&g.ms.length?`<span class="mono" style="font-size:13px">${(g.ms.reduce((s,m)=>s+m.acc,0)/g.ms.length).toFixed(0)}% <span class="mut" style="font-family:inherit">accuracy</span></span>`:''}</button>`).join('')}</div></div>`;
+ <div class="card"><div class="hrow"><h3 style="margin:0">Recent games</h3><a href="#games">All games</a></div><div class="rgames" id="hmRecent">${recentHtml()}</div></div>`;
  $('#hmMore').onclick=()=>{$('#anAll').checked=false;$('#nAn').value=Math.min(G.length,(A.length||0)+100);upd();location.hash='#setup';toast(`Set to analyze ${$('#nAn').value} games. Press Pull games and analyze.`)};
  const s=$('#hmFig svg');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||rp.length<2){s.innerHTML='';return}const ys=rp.map(g=>g.my),mn=Math.min(...ys)-20,mx=Math.max(...ys)+20,t0=rp[0].ts,t1=rp[rp.length-1].ts||t0+1;const X=t=>(t-t0)/Math.max(1,t1-t0)*(W-40)+36,Y=v=>H-20-(v-mn)/(mx-mn)*(H-30);
   let o='';for(const v of[mn+20,Math.round((mn+mx)/2),mx-20]){o+=`<line x1="36" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="30" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${Math.round(v)}</text>`}
@@ -2460,12 +2477,12 @@ function renderMiddle(){const el=$('#phBody');if(!el||!R||!R.A.length)return;con
 function repeatsMini(){if(!R||!R.habits||!R.habits.length)return'';const H=R.habits.slice(0,3);return`<div class="card" style="margin-top:24px"><div class="hrow"><h3 style="margin:0">Positions you keep misplaying</h3><a href="#repeats">See all ${R.habits.length}</a></div><div class="rgames" style="margin-top:10px">${H.map(h=>`<div class="rgame" style="cursor:default"><span class="rres L">${h.top.n}×</span><span class="ptx"><b>You keep playing ${esc(h.top.san)}</b><span>${esc(h.top.games[0][0].fam)}, as ${sideN(h.me)}, costs about ${pct(h.top.avg)} winning chance each time</span></span><button class="btn sm" data-lab="${esc(h.key)}" type="button">Analyze</button></div>`).join('')}</div><div class="btns" style="margin-top:10px"><button class="btn sm pri" data-train="rep" type="button">Drill repeated mistakes</button></div></div>`}
 
 /* ----- sync only new games ----- */
-async function syncNew(auto){S=readSettings();if(!G.length||!S.user)return;const last=await IDB.get('last');if(!last||!last.raw)return;const since=Math.max(...G.map(g=>g.ts||0));if(!since)return;
+async function syncNew(auto){if(ANL.on||$('#go').disabled){if(!auto)toast('An analysis is running. Check for new games when it finishes.');return}S=readSettings();if(!G.length||!S.user)return;const last=await IDB.get('last');if(!last||!last.raw)return;const since=Math.max(...G.map(g=>g.ts||0));if(!since)return;
  const o={...S,from:ymd(new Date(since-864e5)),to:'',all:true,n:10000};if(!auto)toast('Checking for new games…');
  try{await libs();const raw=S.site==='lichess'?await fetchLichess(S.user,o,()=>{}):await fetchChesscom(S.user,o,()=>{});const rk=r=>r.url||r.id||[r.white,r.black,r.date,(r.san||[]).length].join('|');const have=new Set(last.raw.map(rk));const add=raw.filter(r=>!have.has(rk(r)));LS.set('lastsync',Date.now());
   if(!add.length){if(!auto)toast('No new games since your last visit.');return}
   const merged=last.raw.concat(add);const p=prepGames(merged,S.user);G=p.games;await IDB.set('last',{...last,raw:merged});await attachCached(G);toast(`${add.length} new game${add.length>1?'s':''} found. Analyzing them now.`);
-  const fresh=G.filter(g=>!g.ev).sort((a,b)=>b.ts-a.ts).slice(0,add.length);renderAll();if(fresh.length){busy(true);stopFlag=false;try{await analyzeAll(fresh,S.depth,prog);prog(`Done. ${fresh.length} new games analyzed.`,1)}catch(e){}busy(false);renderAll()}}
+  const fresh=G.filter(g=>!g.ev).sort((a,b)=>b.ts-a.ts).slice(0,add.length);renderAll();if(fresh.length&&!ANL.on&&!$('#go').disabled){busy(true);stopFlag=false;try{await analyzeAll(fresh,S.depth,prog);prog(`Done. ${fresh.length} new games analyzed.`,1)}catch(e){}busy(false);renderAll()}}
  catch(e){LS.set('lastsync',Date.now());if(!auto)toast(e instanceof TypeError?'Could not reach the site from here. Open the downloaded copy to sync.':'Sync failed: '+e.message)}}
 (function autoSync(){let n=0;const t=setInterval(()=>{n++;if(G.length&&R){clearInterval(t);if(LS.get('autosync',true)!==false&&Date.now()-(LS.get('lastsync',0)||0)>3*36e5)syncNew(true)}else if(n>30)clearInterval(t)},1000)})();
 
@@ -2711,9 +2728,17 @@ function cloudWhy(e){const c=String(e&&e.code||''),m=String(e&&e.message||e||'')
  if(/permission-denied|unauthenticated/.test(c))return'Your account refused the save. Sign out and in again.';
  if(/resource-exhausted/.test(c))return'Saving is busy right now. It will retry.';
  return'Could not save. It will retry.'}
-async function cloudSignIn(){if(!CL.on||CL.st==='load')return;CL.st='load';renderAcct();
- try{await cloudLoad();const M=CL.m;await M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())}catch(e){const w=CL.m?cloudWhy(e):'Sign-in could not load. Check your connection and try again.';if(w)toast(w)}
+// The Google window must open in the same click, or browsers (Safari and phones above all) block it. So the sign-in code is
+// loaded ahead of time (cloudWarm) and signInWithPopup is called with nothing awaited before it.
+async function cloudSignIn(){if(!CL.on||CL.st==='load')return;
+ if(!CL.auth){CL.st='load';renderAcct();try{await cloudLoad()}catch(e){CL.st='off';renderAcct();toast('Sign-in could not load. Check your connection and try again.');return}
+  if(CL.user){renderAcct();return}CL.st='off';renderAcct()}
+ let p;try{const M=CL.m;p=M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())}catch(e){p=Promise.reject(e)}
+ CL.st='load';renderAcct();
+ try{await p}catch(e){const c=String(e&&e.code||'');console.warn('sign-in failed',c,e&&e.message);
+  const w=/popup-blocked/.test(c)?'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then press Sign in again.':/unauthorized-domain/.test(c)?'Sign-in is not switched on for '+location.hostname+' yet.':/operation-not-supported|web-storage-unsupported/.test(c)?'This browser blocks the storage sign-in needs. Try outside private browsing, or in Chrome or Safari directly.':cloudWhy(e);if(w)toast(w)}
  if(!CL.user)CL.st='off';renderAcct()}
+function cloudWarm(){if(CL.on&&!CL.loading)cloudLoad().catch(()=>{})}
 async function cloudOut(wipe){if(!CL.user)return;try{if(CL.dkv&&!CL.stale&&!CL.busy)await cloudSync('auto')}catch(e){}
  try{await CL.m.signOut(CL.auth)}catch(e){}
  if(wipe){await devWipe();try{localStorage.removeItem('cll.cloud');sessionStorage.setItem('cll.note','Signed out. This device was cleared.')}catch(e){}location.reload()}else toast('Signed out. Your progress stays on this device.')}
@@ -2817,6 +2842,7 @@ if(CL.on){
  const nv=$('#valAcct');if(nv)nv.innerHTML='<b>No account needed</b><span>Type a username and go. Your games are analyzed in your browser. Sign in with Google only if you want your progress on every device.</span>';
  setInterval(()=>{if(CL.user&&!CL.open&&CL.st==='in')renderAcct()},60000);
  if(LS.get('acct',null))setTimeout(()=>cloudLoad().catch(e=>{CL.st='err';CL.msg=cloudWhy(e)||'Could not reach your account.';renderAcct()}),60);
+ else setTimeout(cloudWarm,1500);
 }
 renderAcct();
 try{const n=sessionStorage.getItem('cll.note');if(n){sessionStorage.removeItem('cll.note');setTimeout(()=>toast(n),700)}}catch(e){}
@@ -2903,7 +2929,7 @@ function stData(){const all=G.filter(ofOk),sp=Object.entries(all.reduce((c,g)=>(
 
 function renderStats(){const el=$('#stBody');if(!el)return;STDIRTY=false;if(!G.length){el.innerHTML='<h2>Stats</h2><div class="empty">Pull your games first, on Games &amp; filters.</div>';return}
  const D=stData(),{GS,AN}=D,n=GS.length,spName=s=>s[0].toUpperCase()+s.slice(1);
- const head=`<div class="phead"><div><h2>Stats</h2><p class="mut" style="margin:0;max-width:70ch">Your numbers for one time control over a period. Results use every game; accuracy and move quality use the games Stockfish has analyzed.</p></div></div>${ofBanner()}
+ const head=`<div class="phead"><div><h2>Stats</h2><p class="mut" style="margin:0;max-width:70ch">Your numbers for one time control over a period. Results use every game; accuracy and move quality use the games Stockfish has analyzed.</p></div></div>${ofBanner()}<div class="anslot">${anLiveHtml()}</div>
  <div class="stfil"><div class="seg2" role="group" aria-label="Time control">${D.sp.map(([s,c])=>`<button type="button" data-stsp="${s}" class="${s===STF.sp?'on':''}">${spName(s)} <span class="mut">${fmt(c)}</span></button>`).join('')}</div><div class="seg2" role="group" aria-label="Period">${ST_PER.map(([k,l])=>`<button type="button" data-stper="${k}" class="${k===STF.per?'on':''}">${l}</button>`).join('')}</div></div>`;
  if(!n){el.innerHTML=head+'<div class="empty">No games match. Try a longer period.</div>';return}
  const wr=D.tot.W/n*100,rp=GS.filter(g=>g.my>0).map(g=>({x:g.ts,v:g.my,t:`${stDay(g.ts)}: ${g.my} (${{W:'won',L:'lost',D:'drew'}[g.res]} against ${g.oppName})`}));
@@ -2991,9 +3017,9 @@ function busy(on){$('#go').disabled=on;$('#stop').hidden=!on;$('#stop2').hidden=
 async function libs(){if(window.Chess)CHESS_OK=true;if(CHESS_OK)return;for(const u of CHESSJS){try{await loadScript(u);if(window.Chess){CHESS_OK=true;return}}catch(e){}}throw new Error('Could not load the chess library. Check your internet connection.')}
 async function runAnalysis(){S=readSettings();const list=pickForAnalysis();if(!list.length)return;busy(true);stopFlag=false;
  const asked=S.anAll?G.length:S.nAn;try{prog(`Starting ${engLabel(engDef(engPick()||'sf17l'))} (${Math.min(poolSize(),list.length)} engine${poolSize()>1?'s':''} in parallel) on ${fmt(list.length)} games${asked>list.length?`, all that matched (you asked for ${fmt(asked)})`:''}…`,0);await analyzeAll(list,S.depth,prog);prog(stopFlag?`Stopped. ${G.filter(g=>g.ev).length} games analyzed; press the button again to continue.`:`Done. ${list.length} games analyzed at depth ${S.depth} by ${ENGNAME}.`,1);if($('#anRedo')&&$('#anRedo').checked){$('#anRedo').checked=false;S.redo=false}}
- catch(e){prog('The analysis could not start: '+e.message,0)}busy(false);renderAll()}
+ catch(e){console.error(e&&e.stack||e);prog('The analysis could not start: '+e.message,0)}busy(false);renderAll()}
 async function ingest(raw,user,site,label){const p=prepGames(raw,user);if(!p.games.length)throw new Error(`No games found where ${user||'one player'} played. Check the username and filters.`);G=p.games;USER=p.user;SITE=site;
- await IDB.set('last',{raw,user:p.user,site,sig:fetchSig(S)});await attachCached(G);prog(!S.all&&G.length<S.n?`${label}: only ${fmt(G.length)} games match your date range and filters (you asked for up to ${fmt(S.n)}). Widen the dates or filters to get more.`:`${label}: ${fmt(G.length)} games match your filters.`,1);upd();T.items=[];renderAll();location.hash='#home';route()}
+ await IDB.set('last',{raw,user:p.user,site,sig:fetchSig(S)});LS.set('lastsync',Date.now());await attachCached(G);prog(!S.all&&G.length<S.n?`${label}: only ${fmt(G.length)} games match your date range and filters (you asked for up to ${fmt(S.n)}). Widen the dates or filters to get more.`:`${label}: ${fmt(G.length)} games match your filters.`,1);upd();T.items=[];renderAll();location.hash='#home';route()}
 $('#setup').addEventListener('submit',async e=>{e.preventDefault();S=readSettings();LS.set('settings',S);$('#fallback').classList.remove('on');
  if(!S.user){$('#user').focus();return}if(!S.tc.length){prog('Pick at least one time control.',0);return}
  busy(true);stopFlag=false;try{await libs();
