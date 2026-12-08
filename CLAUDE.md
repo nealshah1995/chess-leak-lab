@@ -1,6 +1,6 @@
 # Chess Leak Lab: notes for any AI agent working on this project
 
-Chess Leak Lab is a free chess improvement site. It pulls a player's games from Chess.com or Lichess, analyses them with Stockfish in the browser, finds the mistakes that cost the most points, and trains them. Everything runs in the visitor's browser. There is no server, no database and no login.
+Chess Leak Lab is a free chess improvement site. It pulls a player's games from Chess.com or Lichess, analyses them with Stockfish in the browser, finds the mistakes that cost the most points, and trains them. Everything runs in the visitor's browser and there is no server of our own. Signing in is optional: Google sign-in and saving to an account run on Firebase, called straight from the browser.
 
 ## The one rule that matters
 
@@ -22,7 +22,7 @@ If a request seems to need one of these, stop and ask the owner first.
 - `src/parts/*.js`: the app, in load order (the order is the `ORDER` list in `build.py`). A new file must be added to that list.
 - `vendor/`: Chessground 9.1.1 and chess.js 0.10.3 bundled as `vendor.js`, plus Chessground's CSS.
 - `public/index.html`: the built site. Publish this folder.
-- `tests/`: headless browser checks with mocked network (see the top of `tests/run.py`).
+- `tests/`: headless browser checks with mocked network (see the top of `tests/run.py`). `CLOUD=1` with `tests/steps/cloud.json` tests accounts against a fake Firebase.
 
 ## How the script is put together
 
@@ -33,11 +33,25 @@ All parts are concatenated inside a single `{ }` block in one `<script>`. Conseq
 - Names must be unique across all parts. Search before adding a helper (past clashes: `THEMES`, `pieceCount`, `loadScript`).
 - The code is dense and uses short helper names (`$`, `esc`, `pct`, `fmt`, `LS`). Match the surrounding style; do not reformat files.
 
+## Accounts (optional Google sign-in)
+
+All of it is in `src/parts/13m_cloud.js`.
+
+- `FBCFG` at the top of that file holds the Firebase web config. While it is `null` the feature is hidden and nothing is loaded from Google. The config is public by design; the Firestore rules protect the data.
+- The Firebase SDK (version pinned in `FBU`) is loaded from gstatic only when someone signs in, or was signed in on their last visit.
+- Stored per user in Firestore: `users/{uid}/s/kv` (every synced setting in one document, each with a last-changed time), `users/{uid}/s/ix` (index of analysis buckets), `users/{uid}/an/00`..`0f` (saved analysis in 16 buckets). Documents are gzipped JSON and must stay under 1 MiB.
+- Required Firestore rule: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`
+- Settings merge per key, newest change wins. `LS.set` records the change time in `LSTS`; always write settings through `LS.set`, never `localStorage.setItem`, or the change will not sync.
+- Keys listed in `CL_LOCAL` (`src/parts/00_pre.js`) never leave the device. Add any new device-specific or secret key there.
+- Saved analysis is pooled across devices. Call `anDirty(key)` after storing a new `ev:` or `rv:` entry.
+- Keep reads and writes low: the free tier allows 50,000 reads and 20,000 writes a day across all users. Do not sync on a short timer or add per-item documents.
+
 ## Data and privacy
 
 - Settings and progress: `localStorage`, keys prefixed `cll.`. Analysis cache and downloaded engine files: IndexedDB database `cll`, store `kv`.
 - The Lichess token (`cll.lctok`) is typed by the visitor, stays in their browser, is sent only to lichess.org, and is excluded from backups. Keep it that way.
-- Outside requests the page makes: api.chess.com, lichess.org, tablebase.lichess.ovh, cdn.jsdelivr.net (Stockfish 17.1, onnxruntime-web, Maia 3 model), cdnjs.cloudflare.com (Stockfish 10), unpkg and Hugging Face (Maia fallbacks), Google Fonts. Do not add analytics, trackers or new third-party hosts without asking.
+- For signed-in users only: www.gstatic.com (Firebase SDK), identitytoolkit.googleapis.com and securetoken.googleapis.com (sign-in), firestore.googleapis.com (saved data), and the project's firebaseapp.com sign-in window.
+- Outside requests the page makes for everyone: api.chess.com, lichess.org, tablebase.lichess.ovh, cdn.jsdelivr.net (Stockfish 17.1, onnxruntime-web, Maia 3 model), cdnjs.cloudflare.com (Stockfish 10), unpkg and Hugging Face (Maia fallbacks), Google Fonts. Do not add analytics, trackers or new third-party hosts without asking.
 
 ## Design rules
 
@@ -55,4 +69,4 @@ Black and white, like the pieces. Colour (green, red, orange, gold) only where i
 - Decide the licence (see `THIRD-PARTY.md`): the board library is GPL-3.0, so a public site must offer this source code unless the board is replaced.
 - Host the engine files and the Maia model on the site itself instead of public CDNs.
 - Bundle a puzzle set instead of calling the Lichess puzzle API.
-- Add privacy and credits pages. Test with real accounts on Safari, Firefox and phones.
+- Add a privacy policy and terms page (needed now that accounts store data) and link them from Google's sign-in consent screen. Add a credits page. Test with real accounts on Safari, Firefox and phones.

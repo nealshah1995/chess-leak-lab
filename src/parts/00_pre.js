@@ -1,7 +1,12 @@
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('cll.'+k,JSON.stringify(v))}catch(e){}}};
+// Saved settings. Keys in CL_LOCAL never leave this device; every other key carries a last-changed time in LSTS so a signed-in account can merge devices.
+const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams','skin2','lastsync']);
+let CLD=null,LSTS=(()=>{try{return JSON.parse(localStorage.getItem('cll._ts'))||{}}catch(e){return{}}})();
+function LSCH(k,t){if(CL_LOCAL.has(k))return;LSTS[k]=t||Date.now();try{localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}if(CLD)CLD.kv()}
+function anDirty(k){if(CLD)CLD.an(k)}
+const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{const s=JSON.stringify(v),o=localStorage.getItem('cll.'+k);localStorage.setItem('cll.'+k,s);if(s!==o)LSCH(k)}catch(e){}}};
 const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('cll',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
  return{async get(k){const db=await open();if(!db)return null;return new Promise(r=>{try{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)}catch(e){r(null)}})},
  async set(k,v){const db=await open();if(!db)return false;return new Promise(r=>{try{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch(e){r(false)}})},

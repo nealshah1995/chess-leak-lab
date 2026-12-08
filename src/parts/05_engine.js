@@ -38,7 +38,7 @@ async function analyzeAll(list,depth,prog){const sc=S.scope||0;let have=0;if(S.r
  prog(`${have?`Loaded ${fmt(have)} saved games instantly, `:''}analyzing ${fmt(todo.length)} new game${todo.length>1?'s':''}…`,have/list.length);
  async function worker(e){while(!stopFlag&&next<todo.length){const g=todo[next++];const key=`ev:${g.site}:${g.id}:${depth}`+(sc?':s'+sc:'');const lim=sc?Math.min(g.fens.length,sc+1):g.fens.length;
    const ev=[];for(let i=0;i<lim;i++){if(stopFlag)return;const f=g.fens[i];if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;ev.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}ev.push(toWhite(await e.go(f,depth),f))}
-   await IDB.set(key,ev);addIdx(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
+   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
    if(Date.now()-lastR>Math.max(4000,G.length*4)){lastR=Date.now();renderAll()}}}
  try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());renderStore()}}
 

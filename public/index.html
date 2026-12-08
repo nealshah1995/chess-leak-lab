@@ -528,6 +528,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:color-mix(in srgb,
 <div class="app"><aside class="snav" id="snav" aria-label="Main navigation">
  <div class="brand"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="2" fill="#f1f1ec"/><rect x="10" y="1" width="9" height="9" fill="#141414"/><rect x="1" y="10" width="9" height="9" fill="#141414"/><rect x="1" y="1" width="18" height="18" rx="2" fill="none" stroke="#f1f1ec" stroke-width="2"/></svg>Chess Leak Lab</div>
  <div class="acct" id="acct"><b>No games yet</b><span>Start on Games &amp; filters</span></div>
+ <div class="cacct" id="cacct" hidden></div>
  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span><span class="cnt" id="c-home" hidden></span></a><a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span>Games &amp; filters</span><span class="cnt" id="c-setup" hidden></span></a>
  <div class="ngrp">Overview</div><a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Biggest leaks</span><span class="cnt" id="c-overview" hidden></span></a><a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Progress</span></a><a href="#games" data-v="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Game review</span><span class="cnt" id="c-games" hidden></span></a>
  <div class="ngrp">Openings</div><a href="#openings" data-v="openings" data-f="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/></svg><span>My openings</span><span class="cnt" id="c-openings" hidden></span></a><a href="#oex" data-v="oex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-5a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h6z"/></svg><span>Opening explorer</span></a><a href="#repertoire" data-v="repertoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Opening trainer</span><span class="cnt" id="c-repertoire" hidden></span></a><a href="#spar" data-v="spar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg><span>Spar</span><span class="cnt" id="c-spar" hidden></span></a>
@@ -542,7 +543,8 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:color-mix(in srgb,
  <div>
   <h2 class="hbig">Find the mistakes you keep repeating</h2>
   <p class="lede">Pull your recent games from Chess.com or Lichess, run Stockfish on them in your browser, and see which openings, positions and endgames cost you the most points. Then drill those exact positions until the habit is gone.</p>
-  <div class="vals"><div><b>Free, with no limits</b><span>Every game reviewed and explained, as many as you like. No daily cap, no subscription.</span></div><div><b>No account</b><span>Type a username and go. Your games are analyzed in your browser and saved only on this device.</span></div><div><b>Training from your own games</b><span>Puzzles, opening lines and endgames come from the positions you actually reach and misplay.</span></div><div><b>Shows whether it's working</b><span>A weekly focus and progress charts measure each weakness in the games you play next.</span></div></div>
+  <div class="vals"><div><b>Free, with no limits</b><span>Every game reviewed and explained, as many as you like. No daily cap, no subscription.</span></div><div id="valAcct"><b>No account</b><span>Type a username and go. Your games are analyzed in your browser and saved only on this device.</span></div><div><b>Training from your own games</b><span>Puzzles, opening lines and endgames come from the positions you actually reach and misplay.</span></div><div><b>Shows whether it's working</b><span>A weekly focus and progress charts measure each weakness in the games you play next.</span></div></div>
+  <p class="csign" id="cHint" hidden>Saved your progress to an account before? <button type="button" id="cHintB">Sign in with Google</button> to load it on this device.</p>
   <form class="setup" id="setup" autocomplete="off">
    <fieldset><legend>1, Pull games</legend>
     <div class="seg" role="radiogroup" aria-label="Site"><label><input type="radio" name="site" value="chesscom" checked>Chess.com</label><label><input type="radio" name="site" value="lichess">Lichess</label></div>
@@ -740,6 +742,15 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .leak .k .rank{display:inline}
 .btn.sm{white-space:nowrap}
 .thtab tr.thr{color:var(--ink);font-weight:inherit}
+/* account row, account menu, sign-in conflict dialog */
+.cacct{margin:0 2px 10px;display:grid;gap:6px;font-size:13px;color:var(--mut)}.cacct[hidden]{display:none}
+.cacct>.btn{width:100%;justify-content:center;text-align:center}.cacct>span{padding:0 2px}
+.cuser{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 8px 10px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.cav{width:26px;height:26px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;border-radius:4px;flex:none}
+.cn{display:grid;min-width:0}.cn b{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cn i{font-style:normal;font-size:12.5px;color:var(--mut)}
+.cmenu{display:grid;gap:2px;padding:0 0 6px}.cmenu button{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:7px 8px;border-radius:4px;cursor:pointer}.cmenu button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}.cmenu span{padding:4px 8px;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.cdlg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}.cdlg>div{background:var(--card);color:var(--ink);max-width:460px;padding:22px;border-radius:8px;display:grid;gap:12px}.cdlg h3,.cdlg p{margin:0}.cdlg .btns{display:grid;gap:8px}.cdlg .mut{font-size:14px;color:var(--mut)}
+.csign{margin:16px 0 0;font-size:15px;color:var(--mut)}.csign[hidden]{display:none}.csign button{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:.16em;cursor:pointer}
 </style>
 
 <section class="view band" id="v-repertoire"><div class="wrap">
@@ -964,7 +975,12 @@ const REP=[
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('cll.'+k,JSON.stringify(v))}catch(e){}}};
+// Saved settings. Keys in CL_LOCAL never leave this device; every other key carries a last-changed time in LSTS so a signed-in account can merge devices.
+const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams','skin2','lastsync']);
+let CLD=null,LSTS=(()=>{try{return JSON.parse(localStorage.getItem('cll._ts'))||{}}catch(e){return{}}})();
+function LSCH(k,t){if(CL_LOCAL.has(k))return;LSTS[k]=t||Date.now();try{localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}if(CLD)CLD.kv()}
+function anDirty(k){if(CLD)CLD.an(k)}
+const LS={get(k,d){try{const v=localStorage.getItem('cll.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{const s=JSON.stringify(v),o=localStorage.getItem('cll.'+k);localStorage.setItem('cll.'+k,s);if(s!==o)LSCH(k)}catch(e){}}};
 const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const r=indexedDB.open('cll',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
  return{async get(k){const db=await open();if(!db)return null;return new Promise(r=>{try{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)}catch(e){r(null)}})},
  async set(k,v){const db=await open();if(!db)return false;return new Promise(r=>{try{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch(e){r(false)}})},
@@ -1129,15 +1145,15 @@ function renderStore(){const el=$('#storeCard');if(!el)return;const n=[...CACHE.
  el.innerHTML=`<div class="stc"><div><b>Saved analysis</b><p style="margin:2px 0 0">${STORE_OK===false?'<span style="color:#ffb4a8">This browser is not letting the app save analysis, so it will start over each time. Use “Download a backup” after a run and load it next time.</span>':n?`Analysis for ${fmt(n)} game${n===1?' is':'s is'} saved in this browser${r?`, plus ${fmt(r)} full review${r>1?'s':''}`:''}. When you analyze more, only new games are worked on.`:'Nothing saved yet. Every game Stockfish analyzes is saved here, so it never has to be analyzed twice.'}</p></div>
  <div class="btns"><button type="button" class="btn sm" id="stExp">Download a backup</button><label class="btn sm" style="cursor:pointer">Load a backup<input type="file" id="stImp" accept=".json" hidden></label><button type="button" class="btn sm" id="stClr">${n?'Clear saved analysis':''}</button></div></div>`;
  if(!n)$('#stClr').remove();$('#stExp').onclick=exportAll;$('#stImp').onchange=e=>{if(e.target.files[0])importAll(e.target.files[0]);e.target.value=''};
- const c=$('#stClr');if(c)c.onclick=async()=>{if(c.dataset.sure){for(const k of await IDB.keys())if(/^(ev|rv):/.test(k))await IDB.del(k);for(const g of G){g.ev=null;g.rv=null}await loadCacheIndex();renderStore();renderAll();toast('Saved analysis cleared')}else{c.dataset.sure=1;c.textContent='Click again to clear everything'}}}
+ const c=$('#stClr');if(c)c.onclick=async()=>{if(c.dataset.sure){for(const k of await IDB.keys())if(/^(ev|rv):/.test(k))await IDB.del(k);for(const g of G){g.ev=null;g.rv=null}await loadCacheIndex();if(CLD)CLD.anClear();renderStore();renderAll();toast('Saved analysis cleared')}else{c.dataset.sure=1;c.textContent='Click again to clear everything'}}}
 async function exportAll(){const data={app:'chess-leak-lab',v:1,saved:new Date().toISOString(),idb:{},ls:{}};for(const k of await IDB.keys())if(typeof k==='string'&&/^(ev|rv|last)/.test(k))data.idb[k]=await IDB.get(k);
- try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('cll.')&&k!=='cll.lctok')data.ls[k]=localStorage.getItem(k)}}catch(e){}
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('cll.')&&!/^cll\.(lctok|_ts|acct|cloud)$/.test(k))data.ls[k]=localStorage.getItem(k)}}catch(e){}
  const json=JSON.stringify(data),fname=`chess-leak-lab-backup-${ymd(new Date())}.json`;
  if(window.claude&&window.claude.use){let dl=null;try{dl=await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),3000))])}catch(e){}if(dl){try{await dl.save({filename:fname,data:json});toast('Backup saved')}catch(e){toast('The backup was not saved')}return}toast('Downloads are not available in this view. Open the app file in Chrome to download a backup.');return}
  const blob=new Blob([json],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);
  try{a.click();toast('Backup downloaded')}catch(e){toast('This view blocks downloads. Open the app file in Chrome to download a backup.')}setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 async function importAll(f){try{const d=JSON.parse(await f.text());if(d.app!=='chess-leak-lab')throw new Error('Not a Chess Leak Lab backup');let n=0;for(const[k,v]of Object.entries(d.idb||{})){await IDB.set(k,v);n++}
- try{for(const[k,v]of Object.entries(d.ls||{}))localStorage.setItem(k,v)}catch(e){}await loadCacheIndex();if(!G.length&&d.idb.last){const p=prepGames(d.idb.last.raw,d.idb.last.user);G=p.games;USER=p.user;SITE=d.idb.last.site}await attachCached(G);renderStore();renderAll();route();toast(`Backup loaded: ${fmt(n)} saved items`)}catch(e){toast('Could not load that file: '+e.message)}}
+ try{for(const[k,v]of Object.entries(d.ls||{})){if(/^cll\.(lctok|_ts|acct|cloud)$/.test(k))continue;localStorage.setItem(k,v);if(k.startsWith('cll.'))LSCH(k.slice(4))}}catch(e){}await loadCacheIndex();if(n)anDirty();if(!G.length&&d.idb.last){const p=prepGames(d.idb.last.raw,d.idb.last.user);G=p.games;USER=p.user;SITE=d.idb.last.site}await attachCached(G);renderStore();renderAll();route();toast(`Backup loaded: ${fmt(n)} saved items`)}catch(e){toast('Could not load that file: '+e.message)}}
 /* ---------- PGN parsing ---------- */
 const FAMS=["Italian Game","Ruy Lopez","Sicilian Defense","French Defense","Caro-Kann Defense","Scandinavian Defense","Pirc Defense","Modern Defense","Alekhine Defense","Philidor Defense","Petrov's Defense","Russian Game","Scotch Game","Four Knights Game","Three Knights Opening","Vienna Game","King's Gambit","Bishop's Opening","Ponziani Opening","Center Game","Danish Gambit","Queen's Gambit Declined","Queen's Gambit Accepted","Queen's Gambit","Slav Defense","Semi-Slav Defense","London System","Jobava London System","Queen's Pawn Opening","Queen's Pawn Game","King's Indian Defense","King's Indian Attack","Nimzo-Indian Defense","Queen's Indian Defense","Bogo-Indian Defense","Old Indian Defense","Grunfeld Defense","Dutch Defense","Benoni Defense","Benko Gambit","English Opening","Reti Opening","Zukertort Opening","Bird Opening","King's Pawn Opening","King's Pawn Game","Owen Defense","Nimzowitsch Defense","Englund Gambit","Catalan Opening","Trompowsky Attack","Indian Defense","Indian Game","Colle System","Van't Kruijs Opening","Mieses Opening","Polish Opening","Grob Opening","Elephant Gambit","Latvian Gambit","Damiano Defense","Giuoco Piano","Two Knights Defense","Fried Liver Attack","Evans Gambit","Stafford Gambit","Closed Sicilian","Smith-Morra Gambit","Halloween Gambit","Hungarian Opening","Nimzo-Larsen Attack","Horwitz Defense","Scotch Gambit","Rat Defense","St. George Defense","Kadas Opening","Amar Opening","Barnes Opening","Saragossa Opening","Ware Opening","Sodium Attack","Clemenz Opening","Anderssen Opening","Durkin Opening"];
 const ALIAS={"Giuoco Piano":"Italian Game","Two Knights Defense":"Italian Game","Fried Liver Attack":"Italian Game","Evans Gambit":"Italian Game","Russian Game":"Petrov's Defense","Stafford Gambit":"Petrov's Defense","Closed Sicilian":"Sicilian Defense","Smith-Morra Gambit":"Sicilian Defense","Halloween Gambit":"Four Knights Game","Scotch Gambit":"Scotch Game","Queen's Pawn Game":"Queen's Pawn Opening","King's Pawn Game":"King's Pawn Opening","Indian Game":"Indian Defense"};
@@ -1225,7 +1241,7 @@ async function analyzeAll(list,depth,prog){const sc=S.scope||0;let have=0;if(S.r
  prog(`${have?`Loaded ${fmt(have)} saved games instantly, `:''}analyzing ${fmt(todo.length)} new game${todo.length>1?'s':''}…`,have/list.length);
  async function worker(e){while(!stopFlag&&next<todo.length){const g=todo[next++];const key=`ev:${g.site}:${g.id}:${depth}`+(sc?':s'+sc:'');const lim=sc?Math.min(g.fens.length,sc+1):g.fens.length;
    const ev=[];for(let i=0;i<lim;i++){if(stopFlag)return;const f=g.fens[i];if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;ev.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}ev.push(toWhite(await e.go(f,depth),f))}
-   await IDB.set(key,ev);addIdx(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
+   await IDB.set(key,ev);addIdx(key);anDirty(key);g.ev=ev;done++;const el=(Date.now()-t0)/done;prog(`${have?`${fmt(have)} saved + `:''}${fmt(done)} of ${fmt(todo.length)} new games analyzed, about ${Math.max(1,Math.round(el*(todo.length-done)/60000))} min left`,(have+done)/list.length);
    if(Date.now()-lastR>Math.max(4000,G.length*4)){lastR=Date.now();renderAll()}}}
  try{await Promise.all(pool.map(worker))}finally{pool.forEach(e=>e.kill());renderStore()}}
 
@@ -1512,7 +1528,7 @@ async function deepReview(g){const tok=++gRevTok;const key=`rv:${g.site}:${g.id}
  const e=getEng(),d=Math.max(12,S.depth),rv=[];for(let i=0;i<g.fens.length;i++){if(tok!==gRevTok)return false;const f=g.fens[i];
   if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;rv.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}
   rv.push(toWhite(await e.go(f,d,2),f));const st=$('#gRevSt');if(st)st.innerHTML=`<span class="spin"></span>Running full review at depth ${d}: ${Math.round(i/g.fens.length*100)}%`}
- g.rv=rv;if(!g.ev)g.ev=rv;await IDB.set(key,rv);addIdx(key);return tok===gRevTok}
+ g.rv=rv;if(!g.ev)g.ev=rv;await IDB.set(key,rv);addIdx(key);anDirty(key);return tok===gRevTok}
 
 /* list */
 function renderGames(){if(!G.length){$('#gEmpty').innerHTML='<div class="empty">Pull your games on Games &amp; filters first.</div>';$('#gPlay').hidden=true;$('#gTable').hidden=true;return}
@@ -2602,6 +2618,140 @@ async function maiaSan(fen){if(!MAIA.on)return null;try{let fens=[SP.startFen||S
   const r=await maiaPredict(fens.slice(-8),elo,Math.round(myRating()));if(!r)return null;MAIA.elo=elo;return r.pick.san}catch(e){return null}}
 if($('#maiaBtn'))$('#maiaBtn').onclick=()=>MAIA.on?maiaOff():maiaEnable();
 $('#sSrcSel').addEventListener('change',e=>{if(e.target.value==='maia'&&!MAIA.on)maiaEnable()});
+
+/* ---------- accounts: optional Google sign-in; progress, settings and analysis saved to the user's account (Firebase) ---------- */
+// To switch accounts on, set FBCFG to the firebaseConfig object from the Firebase console. While it is null the feature is hidden and nothing is loaded.
+// Stored per user: users/{uid}/s/kv (all synced settings in one document), users/{uid}/s/ix (index of analysis buckets), users/{uid}/an/00..0f (analysis, 16 buckets).
+const FBCFG=null;
+const FBU='https://www.gstatic.com/firebasejs/13.4.0/',CL_NB=16,CL_MAX=950000,CL_WAIT=20000;
+const CL={on:!!FBCFG,m:null,fs:null,auth:null,db:null,user:null,st:'off',msg:'',last:0,busy:false,again:null,dkv:false,dan:false,timer:null,atimer:null,loading:null,touched:false,stale:false,hid:0,open:false,warn:false};
+const KV_REAL=['srs','spar','why','gencourses','repst','stats','focus','scan','eplay','lpstat','sppos'];
+
+function cloudLoad(){return CL.loading||(CL.loading=(async()=>{
+  const[a,b,c]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore-lite.js')]);
+  const app=a.initializeApp(FBCFG);CL.m=b;CL.fs=c;CL.auth=b.getAuth(app);CL.db=c.getFirestore(app);
+  await new Promise(res=>{let first=true;const done=()=>{if(first){first=false;res()}};b.onAuthStateChanged(CL.auth,u=>{const f=first;done();cloudUser(u,f)},done)});
+  return true})().catch(e=>{CL.loading=null;throw e}))}
+function cloudUser(u,first){const had=CL.user;CL.user=u||null;
+ if(u){LS.set('acct',{uid:u.uid,name:u.displayName||'',email:u.email||''});CL.st='in';renderAcct();if(!had)cloudSync(first?'load':'signin')}
+ else{try{localStorage.removeItem('cll.acct')}catch(e){}CL.st='off';CL.open=false;renderAcct()}}
+function cloudWhy(e){const c=String(e&&e.code||''),m=String(e&&e.message||e||'');
+ if(/popup-closed|cancelled-popup|user-cancelled/.test(c))return'';
+ if(/popup-blocked/.test(c))return'Your browser blocked the Google window. Press Sign in again.';
+ if(/unauthorized-domain|operation-not-supported/.test(c))return'Sign-in is not set up for this address.';
+ if(/network-request-failed|unavailable/.test(c)||/Failed to fetch|NetworkError|Load failed|dynamically imported|error loading/i.test(m))return navigator.onLine===false?'Offline. Changes are kept on this device.':'Could not reach your account. It will retry.';
+ if(/permission-denied|unauthenticated/.test(c))return'Your account refused the save. Sign out and in again.';
+ if(/resource-exhausted/.test(c))return'Saving is busy right now. It will retry.';
+ return'Could not save. It will retry.'}
+async function cloudSignIn(){if(!CL.on||CL.st==='load')return;CL.st='load';renderAcct();
+ try{await cloudLoad();const M=CL.m;await M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())}catch(e){const w=CL.m?cloudWhy(e):'Sign-in could not load. Check your connection and try again.';if(w)toast(w)}
+ if(!CL.user)CL.st='off';renderAcct()}
+async function cloudOut(wipe){if(!CL.user)return;try{if(CL.dkv&&!CL.stale&&!CL.busy)await cloudSync('auto')}catch(e){}
+ try{await CL.m.signOut(CL.auth)}catch(e){}
+ if(wipe){await devWipe();try{localStorage.removeItem('cll.cloud');sessionStorage.setItem('cll.note','Signed out. This device was cleared.')}catch(e){}location.reload()}else toast('Signed out. Your progress stays on this device.')}
+async function cloudDelete(){if(!CL.user||CL.busy)return;const F=CL.fs;clearTimeout(CL.timer);CL.timer=null;clearTimeout(CL.atimer);CL.atimer=null;CL.busy=true;CL.st='sync';renderAcct();
+ try{const b=F.writeBatch(CL.db);b.delete(clRef('s','kv'));b.delete(clRef('s','ix'));for(let i=0;i<CL_NB;i++)b.delete(clRef('an',clId(i)));await b.commit()}catch(e){CL.st='err';CL.msg=cloudWhy(e);CL.busy=false;renderAcct();toast('Could not delete your saved data. Nothing was removed.');return}
+ try{localStorage.removeItem('cll.cloud')}catch(e){}
+ try{await CL.m.deleteUser(CL.user);toast('Your account and everything saved to it are deleted. This device keeps its own copy.')}
+ catch(e){try{await CL.m.signOut(CL.auth)}catch(x){}toast(/requires-recent-login/.test(String(e&&e.code))?'Your saved data is deleted. To remove the sign-in record too, sign in again and press Delete once more.':'Your saved data is deleted and you are signed out.')}
+ CL.busy=false}
+
+/* packing: one JSON object per document, gzip where the browser can */
+const clRef=(...p)=>CL.fs.doc(CL.db,'users',CL.user.uid,...p),clId=i=>i.toString(16).padStart(2,'0');
+const clHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+async function clPack(o){const s=JSON.stringify(o);let d=null;
+ if(typeof CompressionStream==='function')try{const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());d={z:1,b:CL.fs.Bytes.fromUint8Array(u),n:u.length}}catch(e){d=null}
+ if(!d)d={z:0,s,n:new Blob([s]).size};if(d.n>CL_MAX)throw new Error('too-big');return d}
+async function clUnpack(d){if(!d)return null;if(d.z)return JSON.parse(await new Response(new Blob([d.b.toUint8Array()]).stream().pipeThrough(new DecompressionStream('gzip'))).text());return JSON.parse(d.s)}
+
+/* settings and progress: every synced key with its last-changed time; the newest copy of each key wins */
+function kvLocal(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('cll.'))continue;const n=k.slice(4);if(CL_LOCAL.has(n))continue;o[n]={v:localStorage.getItem(k),t:LSTS[n]||1}}}catch(e){}return o}
+const kvReal=()=>KV_REAL.some(k=>{try{const v=localStorage.getItem('cll.'+k);return!!v&&v.length>2}catch(e){return false}});
+async function devWipe(){kvWipe();try{for(const k of await IDB.keys())if(typeof k==='string'&&/^(ev|rv):|^last$/.test(k))await IDB.del(k);await loadCacheIndex()}catch(e){}}
+function kvWipe(){try{for(const k of Object.keys(kvLocal()))localStorage.removeItem('cll.'+k);LSTS={};localStorage.setItem('cll._ts','{}')}catch(e){}}
+function kvMerge(L,C,mode){const toL={},out={};let push=false;const now=Date.now();C=C||{};
+ for(const k of new Set([...Object.keys(L),...Object.keys(C)])){const l=L[k],c=C[k];
+  if(!c){out[k]=mode==='local'?{v:l.v,t:now}:l;push=true}
+  else if(!l||l.v===c.v||mode==='cloud'||(mode==='lww'&&c.t>=l.t)){out[k]=c;toL[k]=c}
+  else{out[k]=mode==='local'?{v:l.v,t:now}:l;push=true}}
+ if(mode==='local')for(const k in out)if(L[k]&&out[k].v===L[k].v)LSTS[k]=out[k].t;
+ return{toL,out,push}}
+function kvApply(toL){let n=0;try{for(const[k,c]of Object.entries(toL)){if(localStorage.getItem('cll.'+k)!==c.v){localStorage.setItem('cll.'+k,c.v);n++}LSTS[k]=c.t}localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}return n}
+
+/* analysis: results never change once computed, so devices simply pool them */
+async function anLocal(){const B=Array.from({length:CL_NB},()=>[]);for(const k of await IDB.keys())if(typeof k==='string'&&/^(ev|rv):/.test(k))B[clHash(k)%CL_NB].push(k);return B}
+const anSig=keys=>keys.length?keys.length+'.'+(keys.reduce((a,k)=>a^clHash(k+'#'),0)>>>0).toString(16):'';
+async function anSync(){const F=CL.fs,B=await anLocal(),s=await F.getDoc(clRef('s','ix')),IX=s.exists()?(s.data().b||{}):{},NX={...IX};let pulled=0,wrote=false;
+ for(let i=0;i<CL_NB;i++){const id=clId(i);if(anSig(B[i])===(IX[id]||''))continue;
+  let C={};if(IX[id]){const d=await F.getDoc(clRef('an',id));if(d.exists())C=await clUnpack(d.data())||{}}
+  const have=new Set(B[i]);for(const[k,v]of Object.entries(C))if(!have.has(k)){await IDB.set(k,v);addIdx(k);B[i].push(k);pulled++}
+  if(B[i].some(k=>!(k in C))){const o={...C};for(const k of B[i])if(!(k in o)){const v=await IDB.get(k);if(v!=null)o[k]=v}
+   try{await F.setDoc(clRef('an',id),await clPack(o));NX[id]=anSig(Object.keys(o));wrote=true}catch(e){if(e&&e.message==='too-big'){CL.warn=true;continue}throw e}}
+  else{const g=anSig(Object.keys(C));if(g!==IX[id]){NX[id]=g;wrote=true}}}
+ if(wrote)await F.setDoc(clRef('s','ix'),{b:NX,t:Date.now()});
+ if(pulled){await attachCached(G);renderStore();if(G.length){renderAll();navInfo()}}
+ return pulled}
+async function anClearCloud(){if(!CL.user||!CL.fs)return;try{const b=CL.fs.writeBatch(CL.db);for(let i=0;i<CL_NB;i++)b.delete(clRef('an',clId(i)));b.delete(clRef('s','ix'));await b.commit()}catch(e){}}
+
+/* one sync: read the account's copy, merge, write back only if this device had something newer */
+async function cloudSync(why){if(!CL.user||CL.stale)return;if(CL.busy){CL.again=CL.again||why;return}
+ CL.busy=true;CL.st='sync';renderAcct();clearTimeout(CL.timer);CL.timer=null;clearTimeout(CL.atimer);CL.atimer=null;
+ let changed=0,quit=false;const hadKV=CL.dkv,hadAN=CL.dan;
+ try{const F=CL.fs,uid=CL.user.uid,prev=LS.get('cloud',null),fresh=!prev||prev.uid!==uid;
+  const snap=await F.getDoc(clRef('s','kv')),C=snap.exists()?await clUnpack(snap.data()):null;
+  let mode='lww';
+  if(fresh){if(prev){mode=kvReal()?await cloudAsk(true):'cloud';if(mode){await devWipe();changed++}else quit=true}else if(C&&Object.keys(C).length){mode=kvReal()?await cloudAsk():'cloud';if(!mode)quit=true}}
+  if(!quit){CL.dkv=false;const m=kvMerge(kvLocal(),C,mode);changed+=kvApply(m.toL);
+   if(m.push||!C)await F.setDoc(clRef('s','kv'),{...await clPack(m.out),t:Date.now()});
+   LS.set('cloud',{uid});
+   if(why!=='auto'||fresh||CL.dan){CL.dan=false;await anSync()}
+   CL.last=Date.now();CL.st='in';CL.msg=''}
+ }catch(e){CL.st='err';CL.msg=cloudWhy(e)||'Could not save. It will retry.';CL.dkv=CL.dkv||hadKV;CL.dan=CL.dan||hadAN;if(why==='signin'||why==='load')CL.dan=true}
+ CL.busy=false;
+ if(quit){try{await CL.m.signOut(CL.auth)}catch(e){}return}
+ renderAcct();
+ if(changed&&cloudChanged(why))return;
+ if(CL.again){const w=CL.again;CL.again=null;cloudSync(w)}else if(CL.st==='err')cloudSched(60000);else if(CL.dkv||CL.dan)cloudSched()}
+function cloudSched(ms){if(!CL.user||CL.timer||CL.stale)return;CL.timer=setTimeout(()=>{CL.timer=null;cloudSync('auto')},ms||CL_WAIT)}
+// Newer progress arrived from another device. The page reads its settings at load, so it has to reload to use them.
+function cloudChanged(why){let last=0;try{last=+sessionStorage.getItem('cll.rl')||0}catch(e){}
+ if(why==='signin'||(!CL.touched&&Date.now()-last>15000)){try{sessionStorage.setItem('cll.rl',Date.now());sessionStorage.setItem('cll.note',why==='signin'?'Signed in. Your saved progress is loaded.':'Updated with progress from your account.')}catch(e){}location.reload();return true}
+ CL.stale=true;renderAcct();toast('Newer progress from another device is ready. Open your account in the menu to reload.');return true}
+function cloudAsk(sw){return new Promise(res=>{const d=document.createElement('div');d.className='cdlg';
+ d.innerHTML=sw?`<div role="dialog" aria-modal="true" aria-labelledby="cdT"><h3 id="cdT">This device holds another account's progress</h3><p>Signing in to this account clears that progress from this device. It stays saved in the other account, as of its last save.</p><div class="btns"><button type="button" class="btn pri" data-m="cloud">Switch to this account</button><button type="button" class="btn" data-m="">Cancel sign-in</button></div></div>`:`<div role="dialog" aria-modal="true" aria-labelledby="cdT"><h3 id="cdT">This device already has progress</h3><p>Your account has saved progress too. Which one do you want to keep? Game analysis is combined either way.</p><div class="btns"><button type="button" class="btn pri" data-m="cloud">Use my account's progress</button><button type="button" class="btn" data-m="local">Keep this device's progress</button><button type="button" class="btn" data-m="">Cancel sign-in</button></div><p class="mut">The other copy is replaced. To keep it, cancel and use Download a backup on Games &amp; filters first.</p></div>`;
+ document.body.appendChild(d);d.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;d.remove();res(b.dataset.m||null)};d.querySelector('button').focus()})}
+
+/* the account row in the sidebar */
+function clAgo(t){const s=(Date.now()-t)/1000;return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':'earlier'}
+function renderAcct(){const el=$('#cacct'),hint=$('#cHint');if(!el)return;if(!CL.on){el.hidden=true;if(hint)hint.hidden=true;return}
+ el.hidden=false;const c=LS.get('acct',null),name=CL.user?(CL.user.displayName||CL.user.email||'Signed in'):c?(c.name||c.email||'Your account'):'';
+ if(hint)hint.hidden=!!name;
+ if(!name){el.innerHTML=`<button type="button" class="btn sm" id="cIn"${CL.st==='load'?' disabled':''}>${CL.st==='load'?'Opening Google…':'Sign in with Google'}</button><span>Saves your progress to your account</span>`;return}
+ const email=CL.user?CL.user.email:'',st=!CL.user?(CL.st==='err'?CL.msg:'Connecting…'):CL.stale?'Newer progress is ready':CL.st==='sync'?'Saving…':CL.st==='err'?CL.msg:CL.last?'Saved '+clAgo(CL.last):'Signed in';
+ el.innerHTML=`<button type="button" class="cuser" id="cMenu" aria-expanded="${CL.open}"><span class="cav" aria-hidden="true">${esc((name[0]||'?').toUpperCase())}</span><span class="cn"><b>${esc(name)}</b><i>${esc(st)}</i></span></button>`+
+  (CL.open&&CL.user?`<div class="cmenu">${email&&email!==name?`<span>${esc(email)}</span>`:''}${CL.stale?'<button type="button" data-c="reload">Reload with newer progress</button>':'<button type="button" data-c="sync">Save now</button>'}<button type="button" data-c="out">Sign out</button><button type="button" data-c="outw">Sign out and clear this device</button><button type="button" data-c="del">Delete account and saved data</button><span>Saved to your account: progress, settings and game analysis.${CL.warn?' Some analysis is too large to save and stays on this device.':''} Your Lichess token is never saved there.</span></div>`:'')}
+function cloudClick(e){const t=e.target.closest('button');if(!t)return;
+ if(t.id==='cIn'||t.id==='cHintB'){cloudSignIn();return}
+ if(t.id==='cMenu'){CL.open=!CL.open;renderAcct();return}
+ const c=t.dataset.c;if(!c)return;
+ if(c==='sync'){cloudSync('manual');return}
+ if(c==='reload'){location.reload();return}
+ if(c==='out'){CL.open=false;cloudOut(false);return}
+ if(c==='outw'||c==='del'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent=c==='del'?'Click again to delete everything saved to your account':'Click again to sign out and clear this device';return}CL.open=false;if(c==='del')cloudDelete();else cloudOut(true)}}
+
+if(CL.on){
+ CLD={kv(){if(!CL.user)return;CL.dkv=true;cloudSched()},an(){if(!CL.user)return;CL.dan=true;clearTimeout(CL.atimer);CL.atimer=setTimeout(()=>{CL.atimer=null;cloudSync('auto')},30000)},anClear(){anClearCloud()}};
+ const mark=()=>{CL.touched=true};addEventListener('pointerdown',mark,true);addEventListener('keydown',mark,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){CL.hid=Date.now();if(CL.user&&(CL.dkv||CL.dan))cloudSync('auto')}else if(CL.user&&CL.hid&&Date.now()-CL.hid>60000){CL.touched=false;cloudSync('wake')}});
+ addEventListener('online',()=>{if(CL.user&&CL.st==='err')cloudSync('auto');else if(!CL.user&&LS.get('acct',null))cloudLoad().catch(()=>{})});
+ const pre=e=>{if(e.target.closest&&e.target.closest('#cIn,#cHintB'))cloudLoad().catch(()=>{})};document.addEventListener('pointerover',pre);document.addEventListener('focusin',pre);
+ $('#cacct').addEventListener('click',cloudClick);const hb=$('#cHintB');if(hb)hb.addEventListener('click',cloudClick);
+ const nv=$('#valAcct');if(nv)nv.innerHTML='<b>No account needed</b><span>Type a username and go. Your games are analyzed in your browser. Sign in with Google only if you want your progress on every device.</span>';
+ setInterval(()=>{if(CL.user&&!CL.open&&CL.st==='in')renderAcct()},60000);
+ if(LS.get('acct',null))setTimeout(()=>cloudLoad().catch(e=>{CL.st='err';CL.msg=cloudWhy(e)||'Could not reach your account.';renderAcct()}),60);
+}
+renderAcct();
+try{const n=sessionStorage.getItem('cll.note');if(n){sessionStorage.removeItem('cll.note');setTimeout(()=>toast(n),700)}}catch(e){}
 /* ---------- navigation and actions ---------- */
 function route(){let v=(location.hash||'').slice(1);if(!v)v=G.length?'home':'setup';if(!$('#v-'+v))v='overview';$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));let title='';$$('.snav a[data-v]').forEach(a=>{const on=a.dataset.v===v;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');title=a.querySelector('span').textContent}else a.removeAttribute('aria-current')});$('#pgTitle').textContent=title||({lpz:'Themed puzzles',scan:'Blunder-check drill',eplay:'Endgame play-out',repeats:'Repeated mistakes'})[v]||'';$('#snav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');window.scrollTo(0,0);
  setTimeout(()=>{BOARDS.forEach(b=>{if(b.el.closest('section.view.on'))b.redraw()});const nv={games:GNAV,spar:SNAV,repertoire:RNAV,train:TNAV}[v];if(nv)ACTIVE_NAV=nv},0);if(v==='overview'&&R&&R.A.length)drawMoveChart();if(v==='home')renderHome();if(v==='lab')setTimeout(()=>LNAV.go(LNAV.i),30);if(v==='repertoire'&&!$('#rpCat').hidden)renderRepCatalog()}

@@ -21,6 +21,10 @@ It is a static site: publish the `public` folder. No build command or server is 
 - Replit: Publish, choose Static, set the public directory to `public`.
 - Any other static host (Cloudflare, Netlify, GitHub Pages): point it at `public`.
 
+## Accounts
+
+Google sign-in and saving to an account are optional and run on Firebase. They stay switched off until the Firebase web config is set as `FBCFG` in `src/parts/13m_cloud.js`. `replit.md` lists the Firebase console setup and the security rule.
+
 ## Licence
 
 Not chosen yet. See `THIRD-PARTY.md` for what the bundled libraries require.

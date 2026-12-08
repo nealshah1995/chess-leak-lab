@@ -53,7 +53,7 @@ async function deepReview(g){const tok=++gRevTok;const key=`rv:${g.site}:${g.id}
  const e=getEng(),d=Math.max(12,S.depth),rv=[];for(let i=0;i<g.fens.length;i++){if(tok!==gRevTok)return false;const f=g.fens[i];
   if(i===g.fens.length-1&&g.end){const s=f.split(' ')[1]==='w'?1:-1;rv.push(g.end==='mate'?{c:-s*10000,mt:-s}:{c:0});continue}
   rv.push(toWhite(await e.go(f,d,2),f));const st=$('#gRevSt');if(st)st.innerHTML=`<span class="spin"></span>Running full review at depth ${d}: ${Math.round(i/g.fens.length*100)}%`}
- g.rv=rv;if(!g.ev)g.ev=rv;await IDB.set(key,rv);addIdx(key);return tok===gRevTok}
+ g.rv=rv;if(!g.ev)g.ev=rv;await IDB.set(key,rv);addIdx(key);anDirty(key);return tok===gRevTok}
 
 /* list */
 function renderGames(){if(!G.length){$('#gEmpty').innerHTML='<div class="empty">Pull your games on Games &amp; filters first.</div>';$('#gPlay').hidden=true;$('#gTable').hidden=true;return}
