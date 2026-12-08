@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Leak Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's notebook — direct, specific, no fluff.
+   IDEA: an analysis board plus a scoresheet where your own errors are circled.
+   PICTURE: the board itself, with green (best) and red (your habit) arrows.
+   COLOUR and TYPE: slate-blue board squares, deep ink band, red for blunders, green for best; Archivo + Inter, moves in mono.
+   LAYOUT: setup band with board at top, sticky tabs, report sections below, drill board full-width on Train. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f7,#141413);--card:light-dark(#fff,#20201e);--ink:light-dark(#1a1a19,#ececea);--mut:light-dark(#696962,#a6a69f);--line:light-dark(#e2e3e0,#363632);--band:#222220;--lt:#e5e5e3;--dk:#9e9f98;--good:#2c8a57;--bad:#d4433b;--mis:#e0892a;--inn:#c3a72e;--acc:#3b82c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+h1,h2,h3{font-family:var(--f);line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}a{color:var(--acc)}.mono{font-family:var(--f);font-size:14px}
+button,select,input{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ofw{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-left:12px}.ofw select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:280px}.ofw.act select{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.ofc{display:flex;align-items:center;gap:4px}.ofc input{width:5.5em;font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}.ofn{font-size:13px;color:var(--mut);white-space:nowrap}.ofc[hidden],.ofw[hidden]{display:none}
+.ofban{background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:10px;padding:10px 14px;margin:0 0 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.thtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:18px}.thk{border-top:4px solid var(--bad)}
+.thtab tr.thr{cursor:pointer}.thtab tr.thr:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}.thtab td{vertical-align:top}
+.thex{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.thc{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;font:inherit;color:var(--ink);font-size:13px}.thc:hover{border-color:var(--acc)}.thb{width:100%;aspect-ratio:1}
+.tag.r{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}.thinj{margin:8px 0 28px}
+@media(max-width:760px){.ofw span,.ofn{display:none}.ofw{margin-left:6px}.ofw select{max-width:150px}}
+.opx{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.opx[hidden]{display:none}
+.opxn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}.opxn .eco{font:600 12px/1 var(--f);background:var(--band);color:#e6e6e5;border-radius:5px;padding:3px 5px}
+.oxh{margin:10px 0 6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.oxh .mut{text-transform:none;letter-spacing:0;font-weight:400}
+.oxl{display:flex;flex-direction:column;gap:4px}.oxv{display:grid;grid-template-columns:7.5em 1fr auto;gap:8px;align-items:center;text-align:left;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer}.oxv:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.oxname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oxst{font-size:12px;color:var(--mut);white-space:nowrap}.oxmore{margin-top:6px}
+#opBody .two>.card{overflow-x:auto}
+.focus{border-left:4px solid var(--acc);margin-bottom:18px}.frow{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}.frow>div:first-child{flex:1;min-width:220px}
+.prgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}.trend{width:100%;height:auto;display:block;margin-top:8px}.trend.sm{max-width:200px;margin:0}
+.ptiles{display:grid;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.ptile{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+details.more{display:inline-block;margin-left:4px}details.more summary{cursor:pointer;color:var(--mut);font-size:14px;padding:10px 4px}
+body.nofilter #ofW,body.nofilter #ofC,body.nofilter #ofN{display:none!important}
+@media(max-width:760px){.topbar{flex-wrap:wrap;row-gap:6px;height:auto!important;padding-top:8px;padding-bottom:8px}#ofW{order:9;flex-basis:100%;margin:0}#ofW select{max-width:none;flex:1}#ofC{order:10}.pgt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .pitem{grid-template-columns:auto 1fr!important}.pitem .btn{grid-column:1/-1;justify-self:start}.phead .btns{width:100%}.hgrid{grid-template-columns:1fr!important}}
+.oxp{margin-top:12px;font-size:15px}.oxp p{margin:0 0 10px}.oxmv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.oxh4{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.oxc{border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 10px}
+.oxg{display:flex;flex-direction:column;gap:8px;margin-top:10px}.oxgr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.oxgr .btns{grid-column:2}.oxgr .ptx span{font-size:13px}
+#oxEco:empty{display:none}#oxEco{font:600 12px/1 var(--f);background:var(--band);color:#e6e6e5;border-radius:5px;padding:3px 6px}
+.k-book{color:#a88865}.k-left{color:#b8900e;font-weight:700}
+.oxg{max-height:560px;overflow:auto;padding-right:4px}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0 22px}.vals>div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.vals b{color:#fff}.vals span{font-size:14px;color:#cfcfcc}
+.whyq{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.whyq .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chipb{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.chipb:hover{border-color:var(--acc)}.chipb.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}.whytip{margin:8px 0 0}
+.whybars{display:grid;gap:8px}.whyrow{display:grid;grid-template-columns:11em 1fr 2em 3em;gap:10px;align-items:center;font-size:14px}
+#lbTb{margin-top:8px}
+.engbox{margin:12px 0}.engbox>.fll{display:block;font-weight:600;margin-bottom:6px}
+form.setup .engr,.engr{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:start;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;margin:0 0 6px;cursor:pointer;background:rgba(255,255,255,.05);color:#fff;font-weight:400}
+.engr:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 22%,transparent)}.engr input{margin-top:4px}
+.engr .rk{width:1.6em;height:1.6em;border-radius:50%;background:#fff;color:#22221f;display:grid;place-items:center;font-size:13px;font-weight:700}.engr .rk0{background:transparent}
+.engr .engd{display:block;font-size:14px;color:#c6c6c2;margin-top:2px}.engr .engt{color:#fff}.engbox .note{color:#c6c6c2}.engbox .fll .mut{color:#afafaa}
+form.setup .engr.maia,.engr.maia{cursor:default;grid-template-columns:auto 1fr auto;border-style:dashed}
+@media(max-width:560px){form.setup .engr,.engr{grid-template-columns:auto auto 1fr}.engr .btn{grid-column:3}.engr.maia .btn{grid-column:2}}
+.engr .tag.g{background:rgba(88,200,130,.2);color:#9be6b8}.engr .tag.r{background:rgba(235,100,90,.22);color:#ffada5}
+</style>
+<style>/*@CGCSS@*/</style><style id="bth"></style>
+</head><body>
+
+<style>
+#v-setup{background:var(--band);color:#f2f2f1;min-height:calc(100vh - 58px)}
+#v-setup .wrap{max-width:980px}
+#v-setup .hbig{font-size:clamp(30px,4vw,46px);font-weight:800;margin-bottom:.25em;color:#fff}
+#v-setup .lede{color:#c5c6c1;max-width:60ch;margin:0 0 22px}
+.setup{background:#2e2e2b;border:1px solid #41413d;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.setup fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+.setup legend{font-family:var(--f);font-weight:700;font-size:16px;color:#fff;margin-bottom:6px}
+.fl{display:grid;gap:4px;font-size:14px;color:#c5c6c1}
+.fl input,.fl select{min-height:44px;border-radius:9px;border:1px solid #51514c;background:#1f1f1d;color:#fff;padding:0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:6px;background:#1f1f1d;border:1px solid #51514c;border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chips input{accent-color:var(--acc);width:16px;height:16px}
+.seg{display:flex;border:1px solid #51514c;border-radius:10px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:10px 6px;cursor:pointer;font-size:15px;color:#c5c6c1}
+.seg input{position:absolute;opacity:0}.seg label:has(input:checked){background:var(--acc);color:var(--onacc);font-weight:600}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fl .row2 select,.fl .row2 input{min-height:44px;border-radius:9px;border:1px solid #51514c;background:#1f1f1d;color:#fff;padding:0 10px;color-scheme:dark}
+.more summary{cursor:pointer;color:#ddddda;font-size:15px;min-height:40px;display:flex;align-items:center}.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.estl{grid-column:1/-1;margin:0;font-size:14px;color:#c5c6c1}.stc{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#1f1f1d;border:1px solid #41413d;border-radius:10px;padding:10px 12px}.stc b{color:#fff}.stc .btn{background:#2e2e2b;color:#f2f2f1;border-color:#51514c}
+#prog{grid-column:1/-1;display:none}#prog.on{display:block}
+.bar{height:8px;background:#1f1f1d;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#progT{font-size:14px;color:#ddddda}
+#fallback{grid-column:1/-1;display:none;background:#2a1f1d;border:1px solid #6b3a33;border-radius:10px;padding:12px 14px;font-size:14px;color:#f3d9d4}
+#fallback.on{display:block}#fallback a{color:#ffd1c8}
+.heroB{max-width:440px;width:100%;justify-self:end}
+.heroB p{font-size:14px;color:#c5c6c1;margin:10px 0 0}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.snav{position:sticky;top:0;height:100vh;overflow:auto;background:var(--band);color:#e6e6e5;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font:800 19px var(--f);color:#fff;display:flex;gap:8px;align-items:center;margin:2px 8px 12px}.brand svg{width:26px;height:26px}
+.acct{background:#2e2e2b;border:1px solid #41413d;border-radius:12px;padding:10px 12px;margin:0 2px 8px;font-size:13px;display:grid;gap:2px;color:#c5c6c1}.acct b{color:#fff;font-size:15px}
+.ngrp{font-size:12px;color:#a1a19b;margin:14px 10px 4px;font-weight:700}
+.snav a,.nset{display:flex;align-items:center;gap:10px;color:#e6e6e5;text-decoration:none;padding:8px 10px;border-radius:9px;font:500 15px var(--f);min-height:40px;border:0;background:none;cursor:pointer;text-align:left;width:100%}
+.snav a:hover,.nset:hover{background:rgba(255,255,255,.08)}.snav a.on{background:var(--acc);color:var(--onacc)}.snav a[hidden]{display:none}
+.snav svg{width:18px;height:18px;flex:none}.nset{margin-top:auto}
+.cnt{margin-left:auto;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);border-radius:99px;padding:1px 8px}.cnt.due{background:var(--mis);color:#111}
+.mainc{min-width:0}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:8px max(3vw,16px);min-height:58px}
+.pgt{font:700 19px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbprog{flex:1;max-width:460px;margin-left:auto;font-size:13px;color:var(--mut);min-width:0}.tbprog span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbprog .bar{background:var(--line);margin-top:4px}
+.menu{display:none}
+.ovtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;align-items:start;margin-bottom:8px}.herocard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+@media(max-width:1100px){.ovtop{grid-template-columns:minmax(0,1fr)}.herocard{max-width:360px}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.snav{position:fixed;inset:0 auto 0 0;width:min(290px,86vw);z-index:60;transform:translateX(-104%);transition:transform .2s}.snav.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}.menu{display:inline-flex;align-items:center}}
+.vtopic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;scroll-margin-top:72px;transition:box-shadow .3s}.vtopic.flash{box-shadow:0 0 0 3px var(--acc)}.vhead h3{margin:0 0 2px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:12px}
+.vcard{display:grid;gap:8px;color:var(--ink);text-decoration:none;border-radius:10px}.vcard:hover b{color:var(--acc)}
+.vth{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#3a3a37,#222220)}.vth img{width:100%;height:100%;object-fit:cover;display:block}
+.vplay{position:absolute;left:50%;top:50%;width:46px;height:32px;margin:-16px 0 0 -23px;background:#e33;border-radius:9px}.vplay::after{content:"";position:absolute;left:18px;top:9px;border-left:13px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.vtx{display:grid;gap:2px;font-size:14px}.vtx b{font-size:15px;line-height:1.3}.vtx span{color:var(--mut);font-size:13px}
+.ebw{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px}.evb{position:relative;background:#403d39;border-radius:4px;overflow:hidden}.evb i{position:absolute;left:0;right:0;background:#fff;transition:height .35s}.evb span{position:absolute;left:0;right:0;text-align:center;font:700 10px var(--f)}.evb span.lo{bottom:4px}.evb span.hi{top:4px}
+.kb{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;color:#fff;font:800 11px Arial,sans-serif;padding:0 4px;vertical-align:middle;flex:none}.kb.big{min-width:32px;height:32px;font-size:15px}
+.coach{background:color-mix(in srgb,var(--acc) 6%,var(--card));border:1px solid var(--line);border-radius:12px;padding:12px 14px}.coach p{margin:8px 0;font-size:15px}.ch{display:flex;align-items:center;gap:10px}.tm{margin-left:auto;font:600 13px var(--f);color:var(--mut);white-space:nowrap}
+.hist{margin-top:10px;border-left:4px solid var(--mis);background:color-mix(in srgb,var(--mis) 9%,var(--card));border-radius:8px;padding:10px 12px;font-size:15px}.kmn{margin-top:10px}
+.rvh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.accs{display:flex;gap:8px}.acc{min-width:80px;border-radius:10px;padding:6px 10px;text-align:center}.acc b{display:block;font:800 22px var(--f)}.acc span{font-size:12px}.acc.w{background:#fff;color:#222;border:1px solid var(--line)}.acc.b{background:#2b2b2b;color:#fff}
+.gfig{min-height:120px}.ktab{width:auto;min-width:min(100%,300px)}.ktab td,.ktab th{padding:5px 10px}
+.kmlist{display:flex;flex-wrap:wrap;gap:6px}.kmi{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer;font:inherit;font-size:14px;min-height:38px}
+.eline{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.ev{font:700 13px var(--f);min-width:56px;text-align:center;border-radius:5px;padding:2px 6px;flex:none}.ev.pos{background:#fff;color:#222;border:1px solid var(--line)}.ev.neg{background:#333;color:#fff}
+.mtab .k-brilliant{color:#1baca6}.mtab .k-great{color:#5c8bb0}.mtab .k-inacc{color:#b8900e}.mtab .k-mistake{color:#d27a14}.mtab .k-miss{color:#e5534b}.mtab .k-blunder{color:#ca3431}.mtab .mm.on{color:#fff}
+.thr{color:#a07800;font-weight:600}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}a.btn.pri{color:#fff}
+.spcfg{display:grid;gap:10px}.sptop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.srate{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}.srate b{font:800 28px var(--f)} .sres .up,.srate .up{color:var(--good);font-weight:700}.sres .dn,.srate .dn{color:var(--bad);font-weight:700}
+.spcfg.rated .tonly,.spcfg:not(.rated) .ronly,#v-spar.rated .tonly2,#v-spar:not(.rated) .ronly2{display:none!important}
+.mtab .mev{display:block;font-size:11px;color:var(--mut);font-weight:500}.mtab .mm.on .mev{color:#fff}
+#sHow{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:grid;place-items:center;padding:16px}#sHow[hidden]{display:none}#sHowR label{min-height:40px}
+.sres{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:grid;gap:8px}.sres .big{font:800 30px var(--f)}.tbar [hidden]{display:none}.tokd summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;display:flex;align-items:center}.tokd[data-ok] summary{color:var(--good)}.tokb{padding:8px 0 0}
+.tgs{display:flex;flex-wrap:wrap;gap:4px 16px}.phead{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:16px;flex-wrap:wrap}.phead h2{margin:0 0 4px}
+
+body{background:var(--bg)}
+.card,.side,.leak,.fig1,.ocard,.vtopic,.herocard,.mi{box-shadow:0 1px 2px rgba(10,20,30,.04),0 6px 18px rgba(10,20,30,.05)}
+.btn{transition:background .15s,border-color .15s,transform .08s,box-shadow .15s}.btn:hover{border-color:var(--acc)}.btn:active{transform:translateY(1px)}.btn.pri:hover{background:color-mix(in srgb,var(--acc) 82%,var(--card));border-color:color-mix(in srgb,var(--acc) 82%,var(--card))}
+.btn[disabled]:hover{border-color:var(--line)}
+.ocard,.leak,.rgame,.pitem{transition:transform .12s,box-shadow .15s,border-color .15s}.ocard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(10,20,30,.1)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#222220;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:min(90vw,560px)}#toast.on{opacity:1;transform:translate(-50%,0)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-bottom:18px}@media(max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.hrow a{color:var(--acc);font-weight:600}
+.plan{display:grid;gap:8px}.pitem{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.pitem:hover{border-color:var(--acc)}
+.pic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);flex:none}.pic svg{width:20px;height:20px}.pitem.done .pic{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}.pitem.done .ptx b{text-decoration:line-through;color:var(--mut)}
+.ptx{display:grid;gap:1px;flex:1;min-width:0}.ptx span{font-size:13px;color:var(--mut)}
+.hleak{display:flex;gap:16px;align-items:center;margin-bottom:18px;border-left:5px solid var(--bad);flex-wrap:wrap}.hleak .k{font-size:12px;font-weight:700;color:var(--bad)}.hleak>div{flex:1;min-width:200px}
+.rgames{display:grid;gap:6px;margin-top:10px}.rgame{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.rgame:hover{border-color:var(--acc)}
+.rres{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 13px var(--f);color:#fff;flex:none}.rres.W{background:var(--good)}.rres.L{background:var(--bad)}.rres.D{background:#9a9a92}
+.welcome{max-width:760px;margin:24px auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,40px)}.welcome h2{font-size:clamp(28px,3.5vw,40px)}.steps{padding-left:22px;margin:16px 0 22px}.steps li{margin:8px 0;font-size:17px}
+.ebw.nobar{grid-template-columns:minmax(0,1fr)}.ebw.nobar .evb{display:none}
+.elines{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
+.legend2 summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px;min-height:34px;display:flex;align-items:center}.legend2 ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px;font-size:14px}
+.setup .acts{position:sticky;bottom:0;background:#2e2e2b;padding:12px 0 4px;z-index:5;border-top:1px solid #41413d;margin-top:4px}
+
+.setup{grid-template-columns:minmax(0,1fr)!important}.setup fieldset{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}.setup fieldset.on{display:grid}.setup fieldset>*{grid-column:1/-1}.setup fieldset>label.fl{grid-column:auto}@media(max-width:600px){.setup fieldset>label.fl{grid-column:1/-1}}
+.setup legend{font-size:20px!important;margin-bottom:4px}.hint2{color:#c5c6c1;font-size:14px;margin:0}
+.stepper{display:flex;gap:6px;flex-wrap:wrap}.stepper button{flex:1;min-width:120px;display:flex;align-items:center;gap:8px;background:#1f1f1d;border:1px solid #51514c;color:#c5c6c1;border-radius:10px;padding:10px 12px;font:600 15px var(--f);cursor:pointer;min-height:46px}.stepper button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}.stepper .sn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-size:13px}.stepper button.dn .sn{background:var(--good);color:#fff}
+.ssum{margin:0;font-size:14px;color:#ddddda}.ssum b{color:#fff}
+.qbtn{display:inline-flex;align-items:center;gap:8px;margin-left:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;padding:0 10px;min-height:38px;cursor:pointer;font:500 14px var(--f)}.qbtn svg{width:16px;height:16px}.qbtn kbd,.kbt kbd{font:600 11px var(--f);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--bg);color:var(--ink)}
+@media(max-width:700px){.qbtn span,.qbtn kbd{display:none}}
+#qOv,#kbOv{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:grid;align-items:start;justify-items:center;padding:12vh 16px 16px}#qOv[hidden],#kbOv[hidden]{display:none}
+.qbox{background:var(--card);color:var(--ink);border-radius:16px;width:min(620px,100%);padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}#qIn{width:100%;min-height:50px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:18px;padding:0 8px;outline:none}
+#qList{max-height:52vh;overflow:auto;display:grid;margin-top:6px}.qi{display:flex;gap:10px;align-items:baseline;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:10px;border-radius:9px;cursor:pointer}.qi.on,.qi:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}.qg{font-size:12px;color:var(--mut);min-width:7.5em;font-weight:600}
+.kbt{margin-top:10px}.kbt td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.nt{font-size:14px!important}.snav .nset{margin-top:0}.snav #themeBtn{margin-top:auto}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.skc{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(10,20,30,.04),0 6px 18px rgba(10,20,30,.05)}.ring{width:72px;height:72px;flex:none}.skt{display:grid;gap:2px}.skt span{font-size:13px;color:var(--mut)}
+.tabbar{display:none}
+@media(max-width:900px){.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.tabbar a,.tabbar button{display:grid;justify-items:center;gap:2px;padding:8px 2px;color:var(--mut);text-decoration:none;font:600 11px var(--f);border:0;background:none;cursor:pointer;min-height:54px}.tabbar svg{width:22px;height:22px}.tabbar a.on{color:var(--acc)}main{padding-bottom:70px}#toast{bottom:84px}}
+.xlist{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}.thr2{color:var(--bad);font-weight:700}.opp2{color:var(--good);font-weight:700}
+.lcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card)}.lhead{display:flex;align-items:center;gap:8px}.lhead .btn{margin-left:auto}.lmv{display:flex;flex-wrap:wrap;gap:2px 4px;margin:6px 0;font-size:14px}.lmv button{border:0;background:none;color:var(--ink);font:inherit;padding:2px 4px;border-radius:5px;cursor:pointer}.lmv button:hover{background:color-mix(in srgb,var(--acc) 15%,transparent)}.lspark{width:100%;height:60px;border-radius:6px;display:block}
+.vsrch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px}.vsrch .chip{text-decoration:none;color:var(--ink);min-height:36px}.vsrch .chip:hover{border-color:var(--acc)}
+
+@media(max-width:600px){.setup{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav.tabs a{flex:none;padding:14px 14px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav.tabs a.on{color:var(--ink);border-color:var(--acc)}nav.tabs a[hidden]{display:none}
+section.view{display:none}section.view.on{display:block}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);background:var(--card)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 28px}
+.fig1{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.fig1 b{display:block;font:800 clamp(26px,3vw,34px)/1.1 var(--f);font-variant-numeric:tabular-nums}.fig1 span{font-size:14px;color:var(--mut)}
+.leaks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:32px}
+.leak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.leak .k{font-size:13px;color:var(--mut);font-weight:600}.leak h3{margin:0}.leak p{margin:0;font-size:15px}
+.leak .btn{justify-self:start;min-height:40px}
+.rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--bad);color:#fff;font:700 14px var(--f);margin-right:8px;vertical-align:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.rows{display:grid;gap:10px}.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.row .tr{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.row .tr i{display:block;height:100%;border-radius:8px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}tr.cur{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.wdl{display:flex;height:10px;border-radius:6px;overflow:hidden;min-width:70px}.wdl i:nth-child(1){background:var(--good)}.wdl i:nth-child(2){background:#a7a7a1}.wdl i:nth-child(3){background:var(--bad)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);white-space:nowrap}
+.tag.m{background:color-mix(in srgb,var(--mis) 18%,transparent);color:#b4661a}.tag.i{background:color-mix(in srgb,var(--inn) 20%,transparent);color:#8a7516}.tag.g{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.mlist{display:grid;gap:12px}.mi{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mi p{margin:0 0 4px;font-size:15px}.mi .btn{min-height:38px;padding:0 12px;font-size:14px;margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.mi{grid-template-columns:90px minmax(0,1fr)}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 4em}}
+</style>
+
+
+<div class="app"><aside class="snav" id="snav" aria-label="Main navigation">
+ <div class="brand"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="2" fill="#f1f1ec"/><rect x="10" y="1" width="9" height="9" fill="#141414"/><rect x="1" y="10" width="9" height="9" fill="#141414"/><rect x="1" y="1" width="18" height="18" rx="2" fill="none" stroke="#f1f1ec" stroke-width="2"/></svg>Chess Leak Lab</div>
+ <div class="acct" id="acct"><b>No games yet</b><span>Start on Games &amp; filters</span></div>
+ <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span><span class="cnt" id="c-home" hidden></span></a><a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span>Games &amp; filters</span><span class="cnt" id="c-setup" hidden></span></a>
+ <div class="ngrp">Overview</div><a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Biggest leaks</span><span class="cnt" id="c-overview" hidden></span></a><a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Progress</span></a><a href="#games" data-v="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Game review</span><span class="cnt" id="c-games" hidden></span></a>
+ <div class="ngrp">Openings</div><a href="#openings" data-v="openings" data-f="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/></svg><span>My openings</span><span class="cnt" id="c-openings" hidden></span></a><a href="#oex" data-v="oex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-5a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h6z"/></svg><span>Opening explorer</span></a><a href="#repertoire" data-v="repertoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Opening trainer</span><span class="cnt" id="c-repertoire" hidden></span></a><a href="#spar" data-v="spar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg><span>Spar</span><span class="cnt" id="c-spar" hidden></span></a>
+ <div class="ngrp">Middlegame</div><a href="#phases" data-v="phases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Middlegame</span><span class="cnt" id="c-phases" hidden></span></a>
+ <div class="ngrp">Endgame</div><a href="#endgames" data-v="endgames" data-f="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20h12M8 20l1-6h6l1 6M12 4v6M9 7h6"/></svg><span>Endgames</span><span class="cnt" id="c-endgames" hidden></span></a>
+ <div class="ngrp">Tactics</div><a href="#tactics" data-v="tactics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.8 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg><span>Tactics and themes</span><span class="cnt" id="c-tactics" hidden></span></a><a href="#train" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4v3a2 2 0 1 0 0 4v4h-3a2 2 0 1 1-4 0H3v-4a2 2 0 1 0 0-4V3z"/></svg><span>Puzzles from my games</span><span class="cnt" id="c-train" hidden></span></a>
+ <div class="ngrp">Tools</div><a href="#lab" data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg><span>Analysis board</span><span class="cnt" id="c-lab" hidden></span></a><a href="#videos" data-v="videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span>Video lessons</span><span class="cnt" id="c-videos" hidden></span></a>
+ <button type="button" class="nset" data-settings><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Settings</span></button>
+</aside><div class="mainc">
+<div class="topbar"><button type="button" class="btn sm menu" id="menuBtn" aria-controls="snav" aria-expanded="false">Menu</button><span class="pgt" id="pgTitle">Games &amp; filters</span><label class="ofw" id="ofW" hidden title="Only include games against opponents in this rating range"><span>Opponents</span><select id="ofSel" aria-label="Opponent rating filter"></select></label><span class="ofc" id="ofC" hidden><input id="ofLo" type="number" step="50" min="0" max="3500" placeholder="from" aria-label="Opponent rating from"><span>–</span><input id="ofHi" type="number" step="50" min="0" max="3500" placeholder="to" aria-label="Opponent rating to"></span><span class="ofn" id="ofN"></span><div class="tbprog" id="tbProg" hidden><span id="tbT"></span><div class="bar"><i id="tbB"></i></div></div><button class="btn sm" id="stop2" type="button" hidden>Stop</button></div>
+<main><section class="view band" id="v-setup"><div class="wrap">
+ <div>
+  <h2 class="hbig">Find the mistakes you keep repeating</h2>
+  <p class="lede">Pull your recent games from Chess.com or Lichess, run Stockfish on them in your browser, and see which openings, positions and endgames cost you the most points. Then drill those exact positions until the habit is gone.</p>
+  <div class="vals"><div><b>Free, with no limits</b><span>Every game reviewed and explained, as many as you like. No daily cap, no subscription.</span></div><div><b>No account</b><span>Type a username and go. Your games are analyzed in your browser and saved only on this device.</span></div><div><b>Training from your own games</b><span>Puzzles, opening lines and endgames come from the positions you actually reach and misplay.</span></div><div><b>Shows whether it's working</b><span>A weekly focus and progress charts measure each weakness in the games you play next.</span></div></div>
+  <form class="setup" id="setup" autocomplete="off">
+   <fieldset><legend>1, Pull games</legend>
+    <div class="seg" role="radiogroup" aria-label="Site"><label><input type="radio" name="site" value="chesscom" checked>Chess.com</label><label><input type="radio" name="site" value="lichess">Lichess</label></div>
+    <label class="fl">Username<input id="user" required placeholder="your username" spellcheck="false"></label>
+    <div class="fl">Date range<div class="row2"><select id="dPre" aria-label="Date range preset"><option value="all">All time</option><option value="30">Last 30 days</option><option value="90">Last 3 months</option><option value="180">Last 6 months</option><option value="365" selected>Last 12 months</option><option value="ytd">This year</option><option value="custom">Custom dates</option></select></div><div class="row2"><input type="date" id="dFrom" aria-label="From date"><input type="date" id="dTo" aria-label="To date"></div></div>
+    <label class="fl">Maximum games to pull (newest first)<input id="nGames" type="number" min="5" max="10000" step="5" value="500"></label>
+    <div class="chips"><label><input type="checkbox" id="allRange">Every game in the date range</label></div>
+    <div class="chips" aria-label="Time controls"><label><input type="checkbox" name="tc" value="bullet">Bullet</label><label><input type="checkbox" name="tc" value="blitz" checked>Blitz</label><label><input type="checkbox" name="tc" value="rapid" checked>Rapid</label><label><input type="checkbox" name="tc" value="daily">Daily / classical</label></div>
+    <div class="chips"><label><input type="checkbox" id="rated" checked>Rated games only</label></div>
+    <details class="more"><summary>More filters</summary><div class="mgrid">
+     <label class="fl">Your color<select id="fColor"><option value="any">Both</option><option value="w">White only</option><option value="b">Black only</option></select></label>
+     <label class="fl">Result<select id="fRes"><option value="any">All results</option><option value="L">Losses only</option><option value="W">Wins only</option><option value="D">Draws only</option><option value="LD">Losses and draws</option></select></label>
+     <label class="fl">Opponent rating from<input id="fOmin" type="number" min="0" max="3500" step="50" placeholder="any"></label>
+     <label class="fl">Opponent rating to<input id="fOmax" type="number" min="0" max="3500" step="50" placeholder="any"></label>
+     <label class="fl">Opponent strength<select id="fGap"><option value="any">Any</option><option value="str">Stronger than me (+25 or more)</option><option value="even">Within 100 of me</option><option value="weak">Weaker than me (−25 or more)</option></select></label>
+     <label class="fl">Skip games shorter than<select id="fMin"><option value="0">Keep all</option><option value="5">5 moves</option><option value="10" selected>10 moves</option><option value="20">20 moves</option></select></label>
+     <label class="fl" style="grid-column:1/-1">Opening name contains<input id="fOp" placeholder="e.g. Sicilian, Italian, London" spellcheck="false"></label>
+    </div></details>
+   </fieldset>
+   <fieldset><legend>2, Analyze</legend>
+    <label class="fl">Games to analyze<input id="nAn" type="number" min="1" max="10000" value="100"></label>
+    <div class="chips"><label><input type="checkbox" id="anAll">Analyze every pulled game</label></div>
+    <label class="fl">Which games first<select id="anOrder"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="loss">Losses first, then draws</option><option value="spread">Spread evenly across the date range</option><option value="rand">Random sample</option></select></label>
+    <label class="fl">Part of each game<select id="anScope"><option value="0">Whole game</option><option value="40">First 20 moves (openings, about 2× faster)</option><option value="80">First 40 moves</option></select></label>
+    <div class="engbox"><span class="fll">Analysis engine<span class="mut">, strongest first</span></span><div id="engList">
+     <label class="engr"><input type="radio" name="eng" value="auto" checked><span class="rk rk0" aria-hidden="true"></span><span class="engn"><b>Automatic</b> <span class="tag g">Recommended</span><span class="engd" id="engd-auto"></span></span></label>
+     <label class="engr"><input type="radio" name="eng" value="sf17"><span class="rk" title="Strongest">1</span><span class="engn"><b>Stockfish 17.1</b>, full network<span class="engd" id="engd-sf17"></span></span><button type="button" class="btn sm" data-engtest="sf17">Test speed</button></label>
+     <label class="engr"><input type="radio" name="eng" value="sf17l"><span class="rk">2</span><span class="engn"><b>Stockfish 17.1 lite</b><span class="engd" id="engd-sf17l"></span></span><button type="button" class="btn sm" data-engtest="sf17l">Test speed</button></label>
+     <label class="engr"><input type="radio" name="eng" value="sf10"><span class="rk">3</span><span class="engn"><b>Stockfish 10</b><span class="engd" id="engd-sf10"></span></span><button type="button" class="btn sm" data-engtest="sf10">Test speed</button></label>
+     <div class="engr maia"><span class="rk">4</span><span class="engn"><b>Maia 3</b>, human-like sparring partner<span class="engd" id="engd-maia"></span></span><button type="button" class="btn sm" id="maiaBtn">Turn on</button></div></div>
+     <p class="note" style="margin:6px 0 0">Every Stockfish here is far stronger than any human, so all three find the same blunders. The stronger ones differ mainly in quiet positions and long endgames. <b>Test speed</b> times an engine on this device. <span id="engNow"></span></p>
+     <div class="chips" style="margin-top:8px"><label><input type="checkbox" id="anRedo">Re-analyze games that are already saved (tick this after switching engine)</label></div></div>
+    <label class="fl">Engines in parallel<select id="anThr"><option value="0">Auto (based on your computer)</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+    <label class="fl">Engine depth (higher is slower, more accurate)<select id="depth"><option value="8">8 (fast scan)</option><option value="10" selected>10 (balanced)</option><option value="12">12 (careful)</option><option value="14">14 (deep)</option></select></label>
+    <label class="fl">Mistake sensitivity<select id="sens"><option value="lenient">Lenient (only big swings)</option><option value="standard" selected>Standard (Lichess thresholds)</option><option value="strict">Strict (catch smaller slips)</option></select></label>
+    <label class="fl">Group openings by<select id="grp"><option value="fam">Opening family (Italian Game)</option><option value="var">Full variation</option></select></label>
+    <div class="chips" aria-label="What to analyze"><label><input type="checkbox" name="focus" value="open" checked>Openings</label><label><input type="checkbox" name="focus" value="mid" checked>Middlegame</label><label><input type="checkbox" name="focus" value="end" checked>Endgames</label><label><input type="checkbox" name="focus" value="rep" checked>Repeated mistakes</label><label><input type="checkbox" name="focus" value="tac" checked>Tactics</label><label><input type="checkbox" name="focus" value="time" checked>Time pressure</label></div>
+   </fieldset>
+   <div class="acts"><button class="btn pri" id="go" type="submit">Pull games and analyze</button><button class="btn" id="stop" type="button" hidden>Stop</button><label class="btn" style="display:inline-flex;align-items:center;gap:8px">Or load a PGN file<input type="file" id="pgnFile" accept=".pgn,.txt" hidden></label></div>
+   <p id="est" class="estl"></p>
+   <div id="storeCard" class="estl"></div>
+   <div id="prog"><span id="progT">Starting…</span><div class="bar"><i id="progB"></i></div></div>
+   <div id="fallback"></div>
+  </form>
+ </div>
+ 
+</div></section>
+<section class="view band" id="v-home"><div class="wrap" id="hmBody"></div></section>
+<section class="view band" id="v-overview"><div class="wrap"><div class="ovtop"><div id="ovHead"></div><aside class="herocard" id="heroCard" hidden><h3 style="margin:0 0 8px">The position you misplay most</h3><div class="bd hero" id="heroBoard"></div><p id="heroCap" class="note"></p></aside></div><div id="ovBody"><div class="empty">Enter a username above and press <b>Pull games and analyze</b>. Opening results appear as soon as games download; blunder, phase and endgame findings fill in as Stockfish works through them.</div></div></div></section>
+<section class="view band" id="v-openings"><div class="wrap" id="opBody"></div></section>
+<section class="view band" id="v-phases"><div class="wrap" id="phBody"></div></section>
+<section class="view band" id="v-endgames"><div class="wrap" id="egBody"></div></section>
+<section class="view band" id="v-oex"><div class="wrap">
+ <div class="phead"><div><span class="eco" id="oxEco"></span><h2 id="oxName" style="margin:4px 0">Opening explorer</h2><p class="mut" style="margin:0;max-width:72ch">Step through any opening. Every move is explained, threats are drawn on the board, the variations that can follow are listed under it, and the Your games tab shows each of your games that reached the position: where it left the book and where it went wrong.</p></div>
+ <div class="tbar" style="margin:0"><label>Your side<select id="oxMe"><option value="w">White</option><option value="b">Black</option></select></label><label>Opening<select id="oxJump"><option value="">Jump to one of your openings…</option></select></label><button class="btn" id="oxReset" type="button">Start position</button></div></div>
+ <div class="play"><div class="bcol"><div class="ebw"><div class="evb" id="oxEval" aria-label="Evaluation bar"></div><div class="bd" id="oxBoard"></div></div>
+  <div class="ctl"><button class="btn sm" id="oxFlipB" type="button">Flip board</button><label class="tg"><input type="checkbox" id="oxThr" checked> Show threats</label><button class="btn sm" type="button" data-settings>Board settings</button></div><div class="opx" id="oxVars" hidden></div></div>
+ <div class="side"><div id="oxNav"></div><div class="seg2" id="oxTabs" role="tablist" aria-label="Explorer panels" style="margin-top:12px"><button type="button" data-t="explain" class="on">Explanation</button><button type="button" data-t="games">Your games</button><button type="button" data-t="moves">Moves played here</button></div><div id="oxPanel" class="oxp"></div></div></div>
+</div></section>
+<section class="view band" id="v-lpz"><div class="wrap"><div class="phead"><div><h2>Themed puzzles</h2><p class="mut" style="margin:0;max-width:78ch">Unlimited puzzles on the themes you are weakest at, from the free Lichess puzzle database. Use these once you have worked through the positions from your own games.</p></div>
+ <div class="tbar" style="margin:0"><label>Theme<select id="lpTheme"></select></label><label>Difficulty<select id="lpDiff"><option value="easiest">Easiest</option><option value="easier">Easier</option><option value="normal">Normal</option><option value="harder">Harder</option><option value="hardest">Hardest</option></select></label></div></div>
+ <div class="play"><div class="bcol"><div class="bd" id="lpBoard"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div></div><div class="side" id="lpPanel"></div></div></div></section>
+<section class="view band" id="v-progress"><div class="wrap" id="prBody"></div></section>
+<section class="view band" id="v-scan"><div class="wrap"><div class="phead"><div><h2>Blunder-check drill</h2><p class="mut" style="margin:0;max-width:78ch">Most rating points are lost to loose pieces. Before every move, strong players ask: which of my pieces can be taken, and which of theirs? Train that habit on 10 positions from your own games.</p></div></div>
+ <div class="play"><div class="bcol"><div class="bd" id="scBoard"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div></div><div class="side" id="scPanel"></div></div></div></section>
+<section class="view band" id="v-eplay"><div class="wrap"><div class="phead"><div><h2>Play out a winning endgame</h2><p class="mut" style="margin:0;max-width:78ch">You were winning this position in one of your games. Finish the job against Stockfish.</p></div></div>
+ <div class="play"><div class="bcol"><div class="bd" id="epBoard"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div></div><div class="side" id="epPanel"></div></div></div></section>
+<section class="view band" id="v-tactics"><div class="wrap" id="taBody"></div></section>
+<section class="view band" id="v-repeats"><div class="wrap" id="rpBody"></div></section>
+
+<style>
+.skills{display:grid;gap:12px}.sk{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:12px;align-items:center}
+.sk .tr{height:16px;background:var(--line);border-radius:9px;overflow:hidden}.sk .tr i{display:block;height:100%;border-radius:9px}
+.sk small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.gGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:24px;align-items:start}
+@media(max-width:900px){.gGrid{grid-template-columns:minmax(0,1fr)}}
+.mvl{display:flex;flex-wrap:wrap;gap:2px 4px;font-family:var(--f);font-size:14px;line-height:1.9;max-height:320px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.mvl button{border:0;background:none;color:var(--ink);font:inherit;padding:0 4px;border-radius:4px;cursor:pointer;min-height:28px}
+.mvl button.on{background:var(--acc);color:var(--onacc)}.mvl .b{color:var(--bad);font-weight:700}.mvl .m{color:var(--mis);font-weight:700}.mvl .i{color:#a88d10}.mvl .n{color:var(--mut);padding:0 2px}
+.feed{display:grid;gap:6px;max-height:340px;overflow:auto}.feed div{padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.spark{height:46px;width:100%}
+</style>
+<style>
+.trainG{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:900px){.trainG{grid-template-columns:minmax(0,1fr)}}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+.tbar label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.tbar select{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;max-width:100%}
+#tPanel{display:grid;gap:12px}
+#tMsg{font-size:17px}#tMsg b{font-family:var(--f)}
+.fb{padding:12px 14px;border-radius:10px;font-size:15px}.fb.ok{background:color-mix(in srgb,var(--good) 14%,transparent)}.fb.no{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.line{font-family:var(--f);font-size:14px;line-height:1.8;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.line .me{background:color-mix(in srgb,var(--bad) 18%,transparent);border-radius:4px;padding:0 3px}.line .bst{background:color-mix(in srgb,var(--good) 18%,transparent);border-radius:4px;padding:0 3px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.glist{font-size:14px;margin:0;padding-left:18px}.glist a{color:var(--acc)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style><style>
+.play{display:grid;grid-template-columns:minmax(0,min(560px,calc(100svh - 170px))) minmax(340px,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:1150px){.play{grid-template-columns:minmax(0,1fr)}.bcol{max-width:560px}}
+.tbar input{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.bcol{display:grid;gap:6px;width:100%}
+.bd{width:100%;aspect-ratio:1;position:relative}.bd cg-board{border-radius:3px;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.hero{max-width:440px}
+.pbar{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}.pbar .mut{font-size:13px}
+.pdot{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.35);flex:none}.pdot.w{background:#fff}.pdot.b{background:#222}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.side{display:grid;gap:12px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.nav{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.mtab{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1fr);max-height:240px;overflow:auto;font:500 15px var(--f);align-content:start}
+.mtab .mn{background:color-mix(in srgb,var(--line) 55%,transparent);color:var(--mut);text-align:center;padding:6px 0;font-size:13px}
+.mtab .mm{padding:6px 10px;cursor:pointer;white-space:nowrap}.mtab .mm:hover{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.mtab .mm i{font-style:normal;font-weight:700;margin-left:2px}.mtab .c-b{color:var(--bad)}.mtab .c-m{color:#c86f12}.mtab .c-i{color:#9a8212}
+.mtab .mm.on{background:var(--acc);color:var(--onacc)}.mtab .mm.empty{cursor:default;color:var(--mut)}
+.navb{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.navb button{min-height:44px;border:0;border-left:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}.navb button:first-child{border-left:0}.navb button:hover{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.seg2{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg2 button{flex:1 1 auto;min-height:42px;border:0;border-left:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px var(--f);cursor:pointer;padding:0 12px}.seg2 button:first-child{border-left:0}.seg2 button.on{background:var(--acc);color:var(--onacc)}
+.prompt{font-size:16px}.meta{margin:0;font-size:13px;color:var(--mut)}
+.cmt{background:color-mix(in srgb,var(--acc) 8%,var(--card));border-left:4px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:15px;min-height:48px}
+.lines{display:grid;gap:6px}.lrow{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;font-size:15px;min-height:46px}.lrow.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}.lrow small{display:block;color:var(--mut);font-size:13px}
+.sd{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid var(--mut)}.sd.learn{border-color:var(--mis);background:linear-gradient(90deg,var(--mis) 50%,transparent 50%)}.sd.mem{background:var(--good);border-color:var(--good)}.sd.master{background:var(--acc);border-color:var(--acc)}.sd.due{background:var(--mis);border-color:var(--mis)}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.ocard{display:grid;gap:6px;align-content:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer}.ocard:hover,.ocard:focus-visible{border-color:var(--acc)}.ocard b{font:700 18px var(--f)}.ok2{font-size:12px;color:var(--mut);font-weight:600}
+.pg{height:6px;background:var(--line);border-radius:6px;overflow:hidden;display:block}.pg i{display:block;height:100%;background:var(--good)}
+.chip{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.clockbar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}.clockbar i{display:block;height:100%;background:var(--mis);width:100%}
+.plist{margin:0 0 12px;padding-left:20px}.plist li{margin:5px 0}
+.mini{width:120px;aspect-ratio:1;position:relative;flex:none}
+.navset{margin-left:auto;flex:none;border:0;background:none;color:var(--acc);font:600 15px var(--f);cursor:pointer;min-height:44px;padding:0 10px}
+#setOv{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:grid;place-items:center;padding:16px}#setOv[hidden]{display:none}
+.setp{background:var(--card);color:var(--ink);border-radius:16px;max-width:540px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px}
+.sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.sw{display:grid;gap:6px;justify-items:center;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px;cursor:pointer;font:600 13px var(--f)}.sw.on{border-color:var(--acc)}.sw span{width:46px;height:46px;border-radius:6px}
+.tg{display:flex;gap:10px;align-items:center;min-height:40px}.tg input{width:18px;height:18px;accent-color:var(--acc)}
+.fl2{display:grid;gap:4px;font-size:14px;color:var(--mut);margin:8px 0}.fl2 select{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;max-width:100%}
+.cg-wrap coords{font-size:11px;font-weight:700;font-family:var(--f)}.cg-wrap coords.files{text-transform:none}
+@media(max-width:760px){.phead .btns{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}.phead .btns .btn{padding:8px 12px;font-size:14px;width:auto}}
+</style>
+<style id="skin">
+/* SKIN: Black and White.
+   Ink on paper, like the pieces. Colour appears only where it means something: move quality, better or worse.
+   Selection is inversion. One typeface in several widths. The board is the only wooden thing on the table. */
+:root{--bg:light-dark(#eeeeea,#111110);--card:light-dark(#fff,#1c1c1b);--ink:light-dark(#161616,#f1f1ec);--mut:light-dark(#62645c,#a4a69c);--line:light-dark(#d8d8d1,#353631);--band:#141414;--acc:light-dark(#161616,#f1f1ec);--onacc:light-dark(#fff,#141414);--good:#1f8a55;--bad:#d4433b;--mis:#d9822b;--inn:#b08f12;--f:"Archivo","Arial Nova",Arial,"Helvetica Neue",sans-serif}
+#v-setup,.snav{color-scheme:dark;--bg:#141414;--card:#1e1e1d;--ink:#f1f1ec;--mut:#a9aba1;--line:#3a3b36;--acc:#f1f1ec;--onacc:#141414}
+body{font-family:var(--f)}button,select,input,textarea{font-family:var(--f)}
+h2{font-stretch:114%;font-weight:750;letter-spacing:-.014em;line-height:1.06}
+h3{font-stretch:104%;font-weight:700;letter-spacing:-.006em;line-height:1.15}
+#v-setup .hbig{font-size:clamp(34px,5.4vw,66px);font-stretch:122%;font-weight:820;letter-spacing:-.025em;line-height:.98;max-width:13ch;margin-bottom:.35em}
+#v-setup .lede{font-size:18px;line-height:1.5;max-width:56ch}
+.pgt{font-stretch:108%;font-weight:700;font-size:17px}
+.brand{font-stretch:116%;font-weight:800;font-size:17px;letter-spacing:-.01em}.brand svg{width:20px;height:20px}
+.mono,.mtab,.eco,kbd{font-family:var(--f);font-stretch:94%;font-variant-numeric:tabular-nums}.mono{font-weight:650;font-size:inherit}
+.fig1 b,.sres .big{font-stretch:92%;font-weight:760;letter-spacing:-.02em}
+table{font-variant-numeric:tabular-nums}th{font-weight:650}
+.oxh,.oxh4{text-transform:none;letter-spacing:0;font-size:14px;font-weight:650;color:var(--ink)}
+a{color:var(--ink);text-underline-offset:.16em;text-decoration-thickness:1px}
+.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* frame */
+.topbar{background:var(--card);backdrop-filter:none}
+.snav a{border-radius:4px}.snav a.on{font-weight:650}
+.acct{background:none;border:0;border-block:1px solid var(--line);border-radius:0;padding:10px}
+.cnt{background:none;padding:0;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}.snav a.on .cnt{color:inherit}
+.ngrp{font-weight:600;color:var(--mut)}
+/* sheets and rows */
+.card,.side,.leak,.fig1,.ocard,.vtopic,.herocard,.mi{box-shadow:none}
+.card,.side,.leak,.ocard,.vtopic,.herocard,.mi,.opx{border-color:transparent;border-radius:8px}
+.thk{border-top:3px solid var(--ink)}.focus{border-left:3px solid var(--ink)}
+.pitem,.rgame{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 2px}
+.pitem:hover,.rgame:hover,.ocard:hover,.leak:hover{transform:none;box-shadow:none}
+.rgame:hover,.oxv:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.pic{background:none!important;width:22px;height:22px;border-radius:0;color:var(--ink)}.pitem.done .pic{color:var(--good)}
+.rres{border-radius:2px}
+.oxl{gap:0}.oxv{border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 4px}
+.coach{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0}
+.figs{gap:10px 30px;grid-template-columns:repeat(auto-fit,minmax(130px,max-content))}
+.fig1{background:none;border:0;border-left:2px solid var(--ink);border-radius:0;padding:2px 0 2px 14px}.fig1 b{font-size:clamp(30px,3.4vw,44px)}
+.leak .k .rank{background:none;color:var(--ink);width:auto;height:auto;border-radius:0;font-weight:800;font-size:15px;margin-right:6px}
+.leak .k .rank::after{content:"."}
+/* controls */
+.btn{border-radius:6px;border:1px solid var(--ink);font-weight:600;font-stretch:104%;box-shadow:none}
+.btn:hover{transform:none;box-shadow:none;background:color-mix(in srgb,var(--ink) 9%,var(--card))}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 82%,var(--onacc))}
+select,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:6px}
+.seg2,.seg{border-radius:6px}.chips label,.chipb,.stepper button,.qbtn{border-radius:6px}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+.fb{border-radius:6px}
+/* state: a small square in the colour that means it, then plain words */
+.tag{background:none!important;color:var(--ink)!important;padding:0;border-radius:0;font-size:13px;font-weight:600}
+.tag::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.4em;background:var(--mut)}
+.tag.g::before{background:var(--good)}.tag.r::before,.tag.b::before{background:var(--bad)}.tag.m::before{background:var(--mis)}.tag.i::before{background:var(--inn)}
+/* front page */
+#v-setup{background:var(--band)}
+#v-setup .vals>div{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0}
+#v-setup .vals span{color:var(--mut)}
+.engr{border-radius:6px}.engr .tag.g,.engr .tag.r{color:var(--ink)!important}
+.leak .k .rank{display:inline}
+.btn.sm{white-space:nowrap}
+.thtab tr.thr{color:var(--ink);font-weight:inherit}
+</style>
+
+<section class="view band" id="v-repertoire"><div class="wrap">
+ <div id="rpCat"></div>
+ <div id="rpCourse" hidden>
+  <button class="btn sm" id="rpBack" type="button">← All openings</button>
+  <div class="play" style="margin-top:14px">
+   <div class="bcol"><div class="pbar" id="rTop"></div><div class="bd" id="rBoard"></div><div class="pbar" id="rBot"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button><button class="btn sm" type="button" id="rFlip">Flip board</button></div></div>
+   <div class="side">
+    <div><p class="meta" id="rGroup"></p><h2 id="rName" style="margin:2px 0 0"></h2></div>
+    <div class="seg2" id="rModes" role="tablist" aria-label="Training mode"><button type="button" data-m="study">Study</button><button type="button" data-m="learn">Learn</button><button type="button" data-m="practice">Practice</button><button type="button" data-m="drill">Drill</button><button type="button" data-m="timed">Timed</button><button type="button" data-m="spar">Spar</button></div>
+    <p class="note" id="rModeHelp" style="margin:0"></p>
+    <div id="rStatus" class="prompt"></div><div id="rComment" class="cmt"></div><div id="rFb"></div><div class="btns" id="rBtns"></div><div id="rNav"></div>
+    <div><h3 style="margin:6px 0 8px">Lines in this course</h3><div class="lines" id="rLines"></div></div>
+   </div>
+  </div>
+  <div class="two" style="margin-top:24px"><div class="card" id="rAbout"></div><div class="card" id="rYou"></div></div><div class="card" id="rVid" style="margin-top:24px"></div>
+ </div>
+</div></section>
+<section class="view band" id="v-videos"><div class="wrap" id="vdBody"></div></section>
+<section class="view band" id="v-lab"><div class="wrap">
+ <div class="phead"><div><h2 id="lbTitle">Analysis board</h2><p class="mut" id="lbSub" style="margin:0">Play any moves; Stockfish explains every position.</p></div><div class="tbar" style="margin:0"><label>Paste a position (FEN)<input id="lbFen" spellcheck="false" placeholder="rnbqkbnr/pppppppp/8/8/…" style="width:18em"></label><button class="btn" id="lbFenGo" type="button">Load</button><button class="btn" id="lbReset" type="button">New board</button></div></div>
+ <div class="play"><div class="bcol"><div class="ebw"><div class="evb" id="lbEval" aria-label="Evaluation bar"></div><div class="bd" id="lbBoard"></div></div><div class="opx" id="lbOpx" hidden></div><div class="opx opxn" id="lbTb" hidden></div>
+  <div class="fig" id="lbPath" style="min-height:64px" title="Advantage along the moves played on this board"><svg></svg></div>
+  <div class="tgs" id="lbShow"><label class="tg"><input type="checkbox" data-s="best" checked> Best-move arrows</label><label class="tg"><input type="checkbox" data-s="threat" checked> Threats</label><label class="tg"><input type="checkbox" data-s="hang" checked> Loose pieces</label></div>
+  <div class="ctl"><button class="btn sm" id="lbFlip" type="button">Flip board</button><button class="btn sm" id="lbSpar" type="button" title="Save this position and spar from it">Spar from this position</button><button class="btn sm" type="button" data-settings>Board settings</button></div></div>
+ <div class="side"><div class="seg2" id="lbTabs" role="tablist" aria-label="Analysis panels"><button type="button" data-t="explain">Explain</button><button type="button" data-t="lines">Engine lines</button><button type="button" data-t="compare">Your move vs best</button></div><div id="lbPanel"></div><div id="lbNav"></div></div></div>
+</div></section>
+<section class="view band" id="v-spar"><div class="wrap">
+ <div class="phead"><div><h2>Spar your openings</h2><p class="mut" style="margin:0;max-width:75ch">Your partner plays the moves real players in the rating range you choose actually play, as often as they play them. Stockfish grades every move you make, and when you slip it stops so you can see what you should have played.</p></div></div>
+ <div class="card spcfg" id="spcfg">
+  <div class="sptop"><div class="seg2" id="sMode" role="tablist" aria-label="Sparring mode" style="min-width:260px"><button type="button" data-m="rated">Rated</button><button type="button" data-m="train">Training</button></div><div class="ronly srate" id="sRateBox"></div></div>
+  <div class="tbar" style="margin:0"><label>Line<select id="sLine"></select></label><label>Start from<select id="sFrom"><option value="tab">Where the opening branches</option><option value="0">Move 1</option></select></label><label class="tonly">Moves to play<select id="sLen"><option>8</option><option selected>12</option><option>16</option><option>20</option><option value="99">Until the opening is over</option></select></label>
+  <label class="tonly">Partner strength<select id="sRng"><option value="auto">Around my rating</option><option value="0-1000">Under 1000</option><option value="1000-1400">1000–1400</option><option value="1400-1800">1400–1800</option><option value="1800-2200">1800–2200</option><option value="2200-3200">2200 and up</option><option value="custom">Custom range…</option></select></label>
+  <label id="sCustW" class="tonly" hidden>From<input id="sLo" type="number" min="0" max="3200" step="50" value="1400" style="width:7em"></label><label id="sCustW2" class="tonly" hidden>To<input id="sHi" type="number" min="0" max="3200" step="50" value="1800" style="width:7em"></label>
+  <label class="tonly">Their games<select id="sSpd"><option value="blitz,rapid">Blitz and rapid</option><option value="bullet">Bullet</option><option value="rapid,classical">Rapid and classical</option><option value="blitz,rapid,classical">All but bullet</option></select></label>
+  <label>Moves come from<select id="sSrcSel"><option value="auto">Lichess database, else my opponents</option><option value="lichess">Lichess database only</option><option value="mine">My past opponents only</option><option value="maia">Maia 3: human-like AI at this level</option></select></label>
+  <button class="btn pri" id="sGo" type="button">Start sparring</button></div>
+  <details class="tokd" id="sTokD"><summary id="sTokS">Connect Lichess to use its database of rated games</summary><div class="tokb"><p class="note" style="margin:0 0 8px">Lichess now requires a free personal token for its opening database. Create one at <a href="https://lichess.org/account/oauth/token/create" target="_blank" rel="noopener">lichess.org/account/oauth/token/create</a> (no boxes need ticking), then paste it here. It is stored only in this browser and only sent to Lichess. Chess.com has no public opening database, so with Chess.com the partner uses your own opponents' moves in the rating range.</p><div class="tbar" style="margin:0"><label>Lichess token<input id="sTok" type="password" autocomplete="off" spellcheck="false" placeholder="lip_…" style="width:18em"></label><button class="btn" id="sTokSave" type="button">Save token</button><button class="btn" id="sTokDel" type="button">Remove</button></div></div></details>
+ </div>
+ <div class="play" style="margin-top:18px"><div class="bcol"><div class="pbar" id="sTop"></div><div class="ebw"><div class="evb" id="sEval"></div><div class="bd" id="sBoard"></div></div><div class="pbar" id="sBot"></div><div class="ctl"><button class="btn sm" type="button" id="sBack">Take back</button><button class="btn sm tonly2" type="button" id="sHint">Hint</button><button class="btn sm" type="button" data-settings>Board settings</button></div><div class="opx" id="sOpx" hidden></div><p class="note" id="sSrc"></p></div>
+ <div class="side">
+  <div class="tonly2"><div class="seg2" id="sAssist" role="tablist" aria-label="How much help"><button type="button" data-a="try">Try myself</button><button type="button" data-a="best">Show best moves</button></div>
+  <div class="tgs"><label class="tg"><input type="checkbox" id="sStop" checked> Stop when I make a mistake</label><label class="tg"><input type="checkbox" id="sBar" checked> Evaluation bar</label></div></div>
+  <p class="note ronly2" id="sRatedNote" style="margin:0">Rated game: no hints or evaluations until the opening is over. Play a better opening than your opponent.</p>
+  <div id="sInfo" class="prompt">Pick a line and press <b>Start sparring</b>.</div>
+  <div id="sLines"></div><div id="sFb"></div><div id="sResult"></div><div class="btns" id="sAct"></div>
+  <div class="feed" id="sFeed"></div><div id="sEnd"></div><div id="sNav"></div>
+ </div></div>
+</div></section>
+<section class="view band" id="v-train"><div class="wrap">
+ <h2>Puzzles from your own games</h2>
+ <p class="mut" style="margin-top:0;max-width:75ch">Every puzzle is a position from one of your games where you went wrong. Find the move you should have played. Positions you miss come back sooner; ones you solve come back later.</p>
+ <div class="tbar"><label>Puzzle set<select id="tSrc"></select></label><label>Include<select id="tLvl"><option value="m">Mistakes and blunders</option><option value="b">Blunders only</option><option value="i">Everything, inaccuracies too</option></select></label><span class="mut" id="tCount" style="padding-bottom:10px"></span></div>
+ <div class="btns" style="margin:-6px 0 18px"><button class="btn pri" id="tDaily" type="button">Today's 15-minute session</button><button class="btn" data-scan="1" type="button">Blunder-check drill</button><details class="more"><summary>More options</summary><div class="btns" style="margin-top:8px"><button class="btn sm" id="tWood" type="button">Woodpecker cycle</button><span class="note">Advanced: solve the same 20 positions in faster and faster cycles.</span></div></details><span class="mut" id="tStats" style="align-self:center;font-size:14px"></span></div>
+ <div class="play"><div class="bcol"><div class="pbar" id="tTop"></div><div class="bd" id="tBoard"></div><div class="pbar" id="tBot"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div><div class="opx" id="tOpx" hidden></div></div>
+ <div class="side" id="tPanel"><div class="empty">Puzzles appear here after Stockfish has analyzed some of your games.</div></div></div>
+</div></section>
+<section class="view band" id="v-games"><div class="wrap">
+ <div id="gEmpty"></div>
+ <div class="play" id="gPlay" hidden>
+  <div class="bcol"><div class="pbar" id="gTop"></div><div class="ebw"><div class="evb" id="gEval" aria-label="Evaluation bar"></div><div class="bd" id="gBoard"></div></div><div class="pbar" id="gBot"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div><div class="opx" id="gOpx" hidden></div></div>
+  <div class="side">
+   <div id="gHead"></div>
+   <div class="fig gfig" id="gFig"><svg></svg></div>
+   <div class="seg2" id="gTabs" role="tablist" aria-label="Review panels"><button type="button" data-t="coach" class="on">Coach</button><button type="button" data-t="report">Report</button><button type="button" data-t="analysis">Analysis</button></div>
+   <div class="gpane" id="gp-coach"><div id="gCoach"></div></div>
+   <div class="gpane" id="gp-report" hidden></div>
+   <div class="gpane" id="gp-analysis" hidden><div id="gLines"></div><p id="gExpL" class="note"></p></div>
+   <div id="gNav"></div>
+  </div>
+ </div>
+ <div class="card" id="gTable" style="margin-top:24px" hidden></div>
+</div></section>
+</main></div></div>
+<div id="setOv" hidden><div class="setp" role="dialog" aria-modal="true" aria-label="Settings"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">Settings</h2><button class="btn sm" id="setClose" type="button">Done</button></div><div id="setBody"></div></div></div>
+<div id="sHow" hidden><div class="setp" role="dialog" aria-modal="true" aria-labelledby="sHowT" style="max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="sHowT" style="margin:0">How rated sparring works</h2><button class="btn sm" id="sHowX" type="button" aria-label="Close">✕</button></div>
+ <p><b>Goal:</b> play a better opening than your partner. Your partner plays the moves real players at your level actually choose, as often as they choose them.</p>
+ <p>No hints, arrows or evaluations during the game. It ends when the opening is over: once your partner runs out of real games from the position.</p>
+ <p>Afterwards you see the evaluation after every move, your slips are marked, and your opening rating goes up or down depending on the final position. As it rises, so does your partner's level.</p>
+ <p style="margin-bottom:6px"><b>Pick your starting rating</b></p><div class="chips" id="sHowR" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+ <div class="btns" style="margin-top:14px"><button class="btn pri" id="sHowGo" type="button">Let's go</button></div></div></div>

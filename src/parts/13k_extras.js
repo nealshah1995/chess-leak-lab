@@ -1,0 +1,62 @@
+/* ---------- mistake journal, endgame tablebase, Lichess themed puzzles ---------- */
+/* ----- why did it happen? ----- */
+const WHY={threat:['Missed their threat','You are not checking what their last move attacks. Before every move ask: what does it threaten, and what did it stop defending? The blunder-check drill trains exactly this.','scan'],
+ calc:['Miscalculated','You saw the idea but the line did not work. Slow down on forcing lines: list every check and capture for both sides before you commit, and look one move past where you want to stop.','th:calc'],
+ fast:['Moved too fast','The move was there to find; you did not look. Sit on your hands for five seconds when a piece is attacked or you are about to capture.','scan'],
+ clock:['Low on time','Your position was fine until the clock was not. Play faster in the opening (know your lines) and keep a time reserve for the critical moments.','low'],
+ plan:['Had no plan','You did not know what the position wanted. Study the plans for your openings in the explorer, and look at Stockfish\'s top line in the positions you misplay.','oex'],
+ tunnel:['Fixed on my own idea','You were attacking and stopped looking at their side of the board. After you choose a move, check their best reply before you play it.','scan']};
+let WJ=LS.get('why',{});
+function whyChips(key){const cur=(WJ[key]||{}).r;return`<div class="whyq" data-whyk="${esc(key)}"><span class="mut">What went wrong in your head?</span><div class="chips">${Object.entries(WHY).map(([k,v])=>`<button type="button" class="chipb${cur===k?' on':''}" data-why="${k}">${v[0]}</button>`).join('')}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-why]');if(!b)return;const box=b.closest('[data-whyk]'),key=box.dataset.whyk,r=b.dataset.why;if(WJ[key]&&WJ[key].r===r)delete WJ[key];else WJ[key]={r,t:Date.now()};LS.set('why',WJ);
+ box.querySelectorAll('[data-why]').forEach(x=>x.classList.toggle('on',WJ[key]&&x.dataset.why===WJ[key].r));if(WJ[key]){let tip=box.querySelector('.whytip');if(!tip){tip=document.createElement('p');tip.className='note whytip';box.appendChild(tip)}tip.textContent=WHY[r][1]}});
+function whyHtml(){const n={};let tot=0;for(const v of Object.values(WJ)){n[v.r]=(n[v.r]||0)+1;tot++}
+ if(!tot)return`<h3 style="margin:28px 0 6px">Why you go wrong</h3><p class="mut" style="margin:0;max-width:78ch">Stockfish can say what the mistake was, not why you made it. After a puzzle you miss, or on any mistake in Game review, tap what was going on in your head. A few dozen answers show whether your problem is knowledge or habit.</p>`;
+ const L=Object.entries(n).sort((a,b)=>b[1]-a[1]),top=L[0][0],act=WHY[top][2];
+ const btn=act==='scan'?'<button class="btn sm pri" data-scan="1" type="button">Blunder-check drill</button>':act==='oex'?'<a class="btn sm pri" href="#oex">Open the opening explorer</a>':`<button class="btn sm pri" data-train="${act}" type="button">Drill these</button>`;
+ return`<h3 style="margin:28px 0 6px">Why you go wrong</h3><p class="note" style="margin:0 0 10px">From the ${tot} mistake${tot>1?'s':''} you have tagged.</p><div class="card"><div class="whybars">${L.map(([k,c])=>`<div class="whyrow"><span>${WHY[k][0]}</span><div class="tr"><i style="width:${c/L[0][1]*100}%;background:var(--acc)"></i></div><b>${c}</b><span class="mut">${pct(c/tot*100)}</span></div>`).join('')}</div><p style="margin:12px 0 8px"><b>Mostly: ${WHY[top][0].toLowerCase()}.</b> ${WHY[top][1]}</p>${btn}</div>`}
+// Hook into puzzles, game review and the Progress page.
+{const _rv=reveal;reveal=function(won,msg){const r=_rv.apply(this,arguments);try{if(!won&&T.d&&!T.d.pun){const el=$('#tFb');if(el&&!el.querySelector('.whyq'))el.insertAdjacentHTML('beforeend',whyChips(keyOf(T.d.fen)))}}catch(e){}return r};
+ const _rc=renderCoach;renderCoach=function(k){const r=_rc.apply(this,arguments);try{const g=gSel,i=k-1,c=(g.C||[])[i];if(g&&g.mv[i]&&(i%2?'b':'w')===g.me&&c&&['mistake','miss','blunder'].includes(c.k)){const el=$('#gCoach .coach');if(el&&!el.querySelector('.whyq'))el.insertAdjacentHTML('beforeend',whyChips(keyOf(g.fens[i])))}}catch(e){}return r};
+ const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{const el=$('#prBody');if(el&&R&&R.A.length){el.querySelector('.whysec')?.remove();const d=document.createElement('div');d.className='whysec';d.innerHTML=whyHtml();el.appendChild(d)}}catch(e){}return r}}
+
+/* ----- endgame tablebase (Lichess, 7 pieces or fewer) ----- */
+const TBC=new Map();let TBFAIL=0;
+const tbCount=fen=>fen.split(' ')[0].replace(/[^a-zA-Z]/g,'').length;
+async function tbProbe(fen){if(tbCount(fen)>7||TBFAIL>=2)return null;if(TBC.has(fen))return TBC.get(fen);try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),4000);const r=await fetch('https://tablebase.lichess.ovh/standard?fen='+encodeURIComponent(fen).replace(/%20/g,'_'),{signal:ctl.signal});clearTimeout(to);if(!r.ok)throw 0;const j=await r.json();TBC.set(fen,j);TBFAIL=0;return j}catch(e){TBFAIL++;return null}}
+function tbWords(j,fen){if(!j||!j.category||j.category==='unknown')return'';const stm=fen.split(' ')[1]==='w'?'White':'Black',oth=stm==='White'?'Black':'White';const c=j.category;const n=j.dtm!=null?` (mate in ${Math.ceil(Math.abs(j.dtm)/2)})`:'';
+ if(c==='win'||c==='maybe-win'||c==='syzygy-win')return`${stm} wins with perfect play${n}`;if(c==='loss'||c==='maybe-loss'||c==='syzygy-loss')return`${oth} wins with perfect play${n}`;if(c==='cursed-win'||c==='blessed-loss')return'Drawn by the fifty-move rule with perfect play';return'A draw with perfect play'}
+{const _ls=labShow;labShow=function(k){const r=_ls.apply(this,arguments);try{const el=$('#lbTb');if(el){const fen=LNAV.fen(k);el.hidden=true;if(tbCount(fen)<=7)tbProbe(fen).then(j=>{if(!j||LNAV.fen(LNAV.i)!==fen)return;const w=tbWords(j,fen);if(!w)return;const best=j.moves&&j.moves[0];el.innerHTML=`<span class="eco">Tablebase</span><b>${esc(w)}.</b>${best?` Best: <b class="mono">${esc(best.san)}</b>.`:''} <span class="mut">Exact result from the 7-piece endgame tablebase.</span>`;el.hidden=false})}}catch(e){}return r};
+ // In endgame play-out, the defender uses the tablebase when it can: perfect defence, and an exact verdict.
+ const _em=epMove;epMove=async function(a,b){const before=EP.ch.fen();if(tbCount(before)>7)return _em.apply(this,arguments);
+  const m=EP.ch.move({from:a,to:b,promotion:'q'});if(!m)return epAsk();EP.last=[a,b];EP.san.push(m.san);sfx(m.captured?'cap':'move');EP.bd.show(EP.ch.fen(),{flip:EP.p.me==='b',last:EP.last});if(epOver())return;
+  EP.state='thinking';epPanel();const fen=EP.ch.fen();const j=await tbProbe(fen);
+  if(!j||!j.moves||!j.moves.length){EP.ch.undo();EP.san.pop();return _em.apply(this,[a,b])}
+  const c=j.category;const winning=c==='loss'||c==='maybe-loss'||c==='syzygy-loss';EP.warn=winning?`<div class="fb ok">Tablebase: still winning${j.dtm!=null?`, mate in ${Math.ceil(Math.abs(j.dtm)/2)}`:''}.</div>`:`<div class="fb no">Tablebase: that move ${c==='draw'||c==='cursed-win'||c==='blessed-loss'?'lets the win slip to a draw':'loses'}. Start over, or take it back in your head and find the winning move.</div>`;
+  const u=j.moves[0].uci;const m2=EP.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(m2){EP.last=[m2.from,m2.to];EP.san.push(m2.san);sfx(m2.captured?'cap':'move')}epAsk()}}
+
+/* ----- unlimited themed puzzles from Lichess ----- */
+const LANG={fork:'fork',pin:'pin',disc:'discoveredAttack',loose:'hangingPiece',mate:'mate',back:'backRankMate',promo:'promotion',calc:'capturingDefender',king:'exposedKing',egpawn:'pawnEndgame',egrook:'rookEndgame',egking:'endgame',egtech:'endgame',center:'middlegame',pawns:'advancedPawn',dev:'opening',plan:'quietMove'};
+const LP={bd:null,k:'fork',diff:LS.get('lpdiff','normal'),st:LS.get('lpstat',{})};
+function startLpz(k){LP.k=LANG[k]?k:'fork';location.hash='#lpz';setTimeout(()=>{if(!LP.bd)LP.bd=new Bd($('#lpBoard'));$('#lpDiff').value=LP.diff;$('#lpTheme').innerHTML=Object.keys(LANG).filter(x=>THM[x]).map(x=>`<option value="${x}"${x===LP.k?' selected':''}>${THM[x].t}</option>`).join('');lpNext()},80)}
+async function lpNext(){const el=$('#lpPanel');el.innerHTML='<p class="mut"><span class="spin"></span> Getting a puzzle from Lichess…</p>';
+ try{const r=await fetch(`https://lichess.org/api/puzzle/next?angle=${LANG[LP.k]}&difficulty=${LP.diff}`,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('Lichess answered '+r.status);const j=await r.json();
+  const c=new Chess();let last=null;for(const s of j.game.pgn.split(/\s+/).filter(Boolean)){last=c.move(s);if(!last)throw new Error('Unreadable puzzle')}
+  const sol=j.puzzle.solution,u=sol[0];if(!new Chess(c.fen()).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'}))throw new Error('Unreadable puzzle');
+  Object.assign(LP,{ch:c,sol,i:0,me:c.turn(),last:last?[last.from,last.to]:undefined,id:j.puzzle.id,rating:j.puzzle.rating,themes:j.puzzle.themes||[],miss:false,state:'ask',lastSan:last?last.san:''});lpAsk()}
+ catch(e){el.innerHTML=`<div class="fb no"><b>Couldn't get a puzzle.</b> ${e instanceof TypeError?'This page can\'t reach Lichess from here. Open the downloaded copy of the app, where it works.':esc(e.message)}</div><div class="btns"><button class="btn" id="lpRetry" type="button">Try again</button><button class="btn pri" data-train="th:${LP.k}" type="button">Drill this theme from my own games</button></div>`;$('#lpRetry').onclick=lpNext}}
+function lpPanel(msg){const s=LP.st[LP.k]||{n:0,ok:0};$('#lpPanel').innerHTML=`<p class="meta">${THM[LP.k].t}, puzzle rated ${LP.rating}, you: ${s.ok} of ${s.n} first try</p><div class="prompt"><b>${LP.me==='w'?'White':'Black'} to move.</b> ${LP.lastSan?`Your opponent just played <b class="mono">${esc(LP.lastSan)}</b>. `:''}Find the best move.</div>${msg||''}<div class="btns" style="margin-top:10px">${LP.state==='done'?'<button class="btn pri" id="lpNextB" type="button">Next puzzle</button>':'<button class="btn" id="lpShow" type="button">Show the answer</button>'}<a class="btn" href="https://lichess.org/training/${esc(LP.id)}" target="_blank" rel="noopener">Open on Lichess</a></div><p class="note" style="margin-top:10px">Puzzles from the free Lichess puzzle database.</p>`;
+ const n=$('#lpNextB');if(n){n.onclick=lpNext;n.focus()}const sh=$('#lpShow');if(sh)sh.onclick=()=>{LP.miss=true;lpFinish(false,true)}}
+function lpAsk(){LP.state='ask';LP.bd.play(LP.ch,(a,b)=>lpMove(a,b),{flip:LP.me==='b',last:LP.last});lpPanel(LP.msg||'');LP.msg=''}
+function lpMove(a,b){const u=LP.sol[LP.i];const m=LP.ch.move({from:a,to:b,promotion:(u&&u[4])||'q'});if(!m)return lpAsk();const ok=(m.from+m.to===u.slice(0,4))||LP.ch.in_checkmate();
+ if(!ok){LP.ch.undo();LP.miss=true;sfx('err');LP.msg=`<div class="fb no"><b class="mono">${esc(m.san)}</b> isn't it. Try again.</div>`;return lpAsk()}
+ sfx(m.captured?'cap':'move');LP.last=[m.from,m.to];LP.i++;if(LP.i>=LP.sol.length||LP.ch.in_checkmate())return lpFinish(true);
+ const r=LP.sol[LP.i];LP.bd.show(LP.ch.fen(),{flip:LP.me==='b',last:LP.last});setTimeout(()=>{const m2=LP.ch.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||'q'});if(m2){LP.last=[m2.from,m2.to];sfx(m2.captured?'cap':'move')}LP.i++;if(LP.i>=LP.sol.length)return lpFinish(true);LP.msg='<div class="fb ok">Right. Keep going.</div>';lpAsk()},OPT.reply||400)}
+function lpFinish(solved,shown){LP.state='done';const s=LP.st[LP.k]=LP.st[LP.k]||{n:0,ok:0};s.n++;if(solved&&!LP.miss)s.ok++;LS.set('lpstat',LP.st);
+ if(shown){while(LP.i<LP.sol.length){const u=LP.sol[LP.i++];const m=LP.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(m)LP.last=[m.from,m.to]}}
+ LP.bd.show(LP.ch.fen(),{flip:LP.me==='b',last:LP.last});LP.bd.lock();sfx(solved&&!LP.miss?'ok':'err');
+ const c0=new Chess();lpPanel(`<div class="fb ${solved&&!LP.miss?'ok':'no'}"><b>${solved?(LP.miss?'Solved, after a miss.':'Solved first try.'):'Here is the answer.'}</b> The line: <span class="mono">${esc(LP.sol.map(u=>u.slice(0,2)+'-'+u.slice(2)).join(' '))}</span></div>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lpz]');if(b)startLpz(b.dataset.lpz)});
+document.addEventListener('change',e=>{if(e.target.id==='lpDiff'){LP.diff=e.target.value;LS.set('lpdiff',LP.diff);lpNext()}else if(e.target.id==='lpTheme'){LP.k=e.target.value;lpNext()}});
+
+addEventListener('hashchange',()=>{if(location.hash==='#progress')renderProgress()});

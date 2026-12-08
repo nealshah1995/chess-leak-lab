@@ -1,0 +1,6 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=60;document.querySelector('#nAn').value=8;document.querySelector('#depth').value='10';const r=document.querySelector('input[name=eng][value=sf17]');r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));return document.querySelector('#est').innerText})()",
+"js:window.__t=Date.now();document.querySelector('#go').click()","until:/Done|could not/.test(document.querySelector('#progT').innerText)",
+"js:((Date.now()-window.__t)/1000).toFixed(1)+'s | '+document.querySelector('#progT').innerText+' | '+document.querySelector('#engNow').innerText+' | toast:'+(document.querySelector('#toast')?.textContent||'')",
+"js:location.hash='#lab'","wait3000","js:document.querySelector('#lbPanel').innerText.slice(0,120).replace(/\\n/g,' | ')",
+"js:location.hash='#setup';document.querySelector('#anRedo').click();document.querySelector('#est').innerText","js:document.querySelector('input[name=eng][value=sf17l]').click();document.querySelector('#est').innerText",
+"js:document.querySelector('#go').click()","wait1500","until:/Done|could not/.test(document.querySelector('#progT').innerText)","js:document.querySelector('#progT').innerText+' | redo box:'+document.querySelector('#anRedo').checked"]

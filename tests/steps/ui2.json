@@ -1,0 +1,7 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=150;document.querySelector('#nAn').value=30;document.querySelector('#depth').value='8';return 1})()",
+"js:document.querySelector('#go').click()","until:/Done/.test(document.querySelector('#progT').innerText)","wait1500",
+"js:location.hash='#home'","wait900","shot",
+"js:location.hash='#games'","wait800","js:document.querySelector('#gRows tr[data-gi]').click();1","wait3500","shot",
+"vp:390x844","js:location.hash='#home'","wait900","shot",
+"js:location.hash='#overview'","wait900","shot",
+"js:location.hash='#tactics'","wait900","shot"]

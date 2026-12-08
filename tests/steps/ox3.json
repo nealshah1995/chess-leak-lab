@@ -1,0 +1,8 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=150;document.querySelector('#nAn').value=30;document.querySelector('#depth').value='8';return 1})()",
+"js:document.querySelector('#go').click()","until:/Done/.test(document.querySelector('#progT').innerText)","wait1500",
+"js:location.hash='#openings'","wait800","js:document.querySelector('#opBody tr[data-op]').click();1","wait600","js:document.querySelector('[data-oxfam]').click();1","wait9000",
+"js:document.querySelector('#oxName').innerText+' | '+document.querySelector('#oxNav').innerText.replace(/\\s+/g,' ').slice(0,120)",
+"js:document.querySelector('#oxPanel').innerText.replace(/\\n/g,' | ').slice(0,900)","shotfull",
+"js:document.querySelector('#oxTabs [data-t=explain]').click();1","wait9000","js:document.querySelector('#oxPanel').innerText.replace(/\\n/g,' | ').slice(0,900)",
+"js:document.querySelector('#oxTabs [data-t=moves]').click();1","wait500","js:document.querySelector('#oxPanel').innerText.replace(/\\n/g,' | ').slice(0,500)",
+"js:document.querySelector('[data-oxg]')?.click();1","wait3000","js:document.querySelector('#oxNav').innerText.replace(/\\s+/g,' ').slice(0,300)","shot"]

@@ -1,0 +1,6 @@
+["js:[...document.querySelectorAll('button')].find(b=>/Analysis/.test(b.textContent)&&b.closest('form,section')).click();1","wait300",
+"js:document.querySelector('[data-engtest=sf17]').click();1","until:/Tested here|Couldn/.test(document.querySelector('#engd-sf17').innerText)",
+"js:document.querySelector('[data-engtest=sf17l]').click();1","until:/Tested here|Couldn/.test(document.querySelector('#engd-sf17l').innerText)",
+"js:document.querySelector('#maiaBtn').click();1","until:/On|Couldn/.test(document.querySelector('#engd-maia').innerText)",
+"js:document.querySelector('input[name=eng][value=sf17]').click();document.querySelector('#engList').scrollIntoView();window.scrollBy(0,-110);document.querySelector('#engd-sf17').innerText.slice(-90)","wait600","shot",
+"vp:390x844","wait500","js:document.querySelector('#engList').scrollIntoView();window.scrollBy(0,-120);1","wait300","shot"]

@@ -1,0 +1,8 @@
+["js:(()=>{location.hash='#setup';document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=60;document.querySelector('#nAn').value=6;return 1})()",
+"js:document.querySelector('#go').click()",
+"until:document.querySelector('#sLine')&&document.querySelector('#sLine').options.length>3&&!document.querySelector('#tbProg:not([hidden])')",
+"wait1500","js:location.hash='#spar'","wait600","#sMode [data-m=rated]","wait400","js:document.querySelector('#sHow').hidden","shot","#sHowGo","wait300",
+"js:document.querySelector('#sRateBox').innerText",
+"js:(()=>{const s=document.querySelector('#sLine');s.value=[...s.options].find(o=>o.value.startsWith('w|')&&o.value!=='w|*')?.value||'w|*';return s.value})()",
+"#sGo","wait4000","js:document.querySelector('#sFeed').innerText.slice(0,300)",
+"js:document.querySelector('#sEval').innerHTML.length+' hint:'+getComputedStyle(document.querySelector('#sHint')).display"]

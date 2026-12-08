@@ -1,0 +1,26 @@
+# Chess Leak Lab
+
+A free chess improvement site: it reads your games from Chess.com or Lichess, analyses them in your browser, finds the mistakes that cost you the most points, and trains them.
+
+## Run it
+
+Open `public/index.html` in a browser. Nothing to install.
+
+## Change it
+
+1. Edit files in `src/` (never `public/index.html`, which is generated).
+2. Run `python3 build.py`.
+3. Reload the page.
+
+`replit.md` (same text as `CLAUDE.md`) explains the structure and the rules for AI coding agents. Read it, or have your agent read it, before making changes.
+
+## Publish it
+
+It is a static site: publish the `public` folder. No build command or server is needed on the host.
+
+- Replit: Publish, choose Static, set the public directory to `public`.
+- Any other static host (Cloudflare, Netlify, GitHub Pages): point it at `public`.
+
+## Licence
+
+Not chosen yet. See `THIRD-PARTY.md` for what the bundled libraries require.

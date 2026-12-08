@@ -1,0 +1,10 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=60;document.querySelector('#nAn').value=6;document.querySelector('#depth').value='8';return 1})()",
+"js:document.querySelector('#go').click()","until:/Done/.test(document.querySelector('#progT').innerText)","wait1500",
+"js:location.hash='#setup';document.querySelector('#maiaBtn').click();1","until:/On|Couldn/.test(document.querySelector('#engd-maia').innerText)",
+"js:document.querySelector('#maiaBtn').textContent+' | '+document.querySelector('#progT').innerText",
+"js:setTimeout(()=>location.reload(),50);1","wait4000",
+"js:location.hash='#spar';1","wait800",
+"js:(()=>{const s=document.querySelector('#sSrcSel');s.value='maia';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#sMode [data-m=train]').click();const l=document.querySelector('#sLine');l.value='w|*';l.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#sFrom').value='0';return s.value+' '+l.value})()",
+"#sGo","wait3000","sq:#sBoard:e2","sq:#sBoard:e4","wait6000",
+"js:document.querySelector('#sSrc').innerText+' || '+document.querySelector('#sNav').innerText.replace(/\\s+/g,' ').slice(0,60)",
+"sq:#sBoard:g1","sq:#sBoard:f3","wait5000","js:document.querySelector('#sNav').innerText.replace(/\\s+/g,' ').slice(0,80)+' || '+document.querySelector('#sFeed').innerText.replace(/\\n/g,' | ').slice(-160)","shot"]
