@@ -20,6 +20,7 @@ If a request seems to need one of these, stop and ask the owner first.
 - `src/body.html`: all markup and CSS. The design tokens and the current look live in the last `<style id="skin">` block.
 - `src/rep.js`: built-in opening courses.
 - `src/parts/*.js`: the app, in load order (the order is the `ORDER` list in `build.py`). A new file must be added to that list.
+- `src/parts/13n_stats.js`: the Stats page (`#stats`). Every chart is hand-built inline SVG (`stLine`, `stBars`, `stDonut`, `stRadar`, `stCal`, `stSplit`); do not add a chart library. Hover text comes from `data-tip` attributes.
 - `vendor/`: Chessground 9.1.1 and chess.js 0.10.3 bundled as `vendor.js`, plus Chessground's CSS.
 - `public/index.html`: the built site. Publish this folder.
 - `tests/`: headless browser checks with mocked network (see the top of `tests/run.py`). `CLOUD=1` with `tests/steps/cloud.json` tests accounts against a fake Firebase.

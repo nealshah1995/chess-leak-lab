@@ -15,6 +15,6 @@ function parsePGN(text){const out=[];for(const chunk of text.replace(/\r/g,'').s
   if(t[0]==='('||t[0]==='$'||/^\d+\.+$/.test(t)||/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))continue;const s=t.replace(/^\d+\.+/,'').replace(/[!?]+$/,'');if(s)san.push(s)}
  if(san.length<2)continue;const link=h.Link||(/^https?:/.test(h.Site||'')?h.Site:'');const site=/lichess/.test(link+h.Site)?'lichess':'chesscom';
  const tc=h.TimeControl||'';const base=parseInt(tc)||0;const inc=+(tc.split('+')[1]||0)||0;
- out.push({id:(link.match(/([A-Za-z0-9]+)\/?$/)||[])[1]||(h.White+h.Black+h.UTCDate+h.UTCTime),url:link,site,white:h.White||'?',black:h.Black||'?',we:+h.WhiteElo||0,be:+h.BlackElo||0,result:h.Result,date:(h.UTCDate||h.Date||'').replace(/\./g,'-'),speed:speedOf(tc),base,inc,ts:Date.parse((h.UTCDate||h.Date||'').replace(/\./g,'-')+'T'+(h.UTCTime||'12:00:00')+'Z')||0,...openingFrom(h),san,clk})}
+ out.push({id:(link.match(/([A-Za-z0-9]+)\/?$/)||[])[1]||(h.White+h.Black+h.UTCDate+h.UTCTime),url:link,site,white:h.White||'?',black:h.Black||'?',we:+h.WhiteElo||0,be:+h.BlackElo||0,result:h.Result,date:(h.UTCDate||h.Date||'').replace(/\./g,'-'),speed:speedOf(tc),base,inc,ts:Date.parse((h.UTCDate||h.Date||'').replace(/\./g,'-')+'T'+(h.UTCTime||'12:00:00')+'Z')||0,...openingFrom(h),term:h.Termination||'',san,clk})}
  return out}
 

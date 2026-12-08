@@ -1,0 +1,5 @@
+["js:(()=>{document.querySelector('#user').value='nealshah99';document.querySelector('#nGames').value=150;document.querySelector('#nAn').value=30;document.querySelector('#depth').value='8';return 1})()",
+"js:document.querySelector('#go').click()","until:/Done/.test(document.querySelector('#progT').innerText)","wait500",
+"js:location.hash='#stats'","wait1500","shotfull",
+"js:document.querySelector('#stBody').innerText.length",
+"vp:390x844","wait500","shotfull"]
