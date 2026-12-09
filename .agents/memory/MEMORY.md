@@ -1,0 +1,1 @@
+- [Git ignore and artifact discovery](git-artifact-discovery.md) — never put artifacts/ in .gitignore or .git/info/exclude; Replit's artifact scanner skips git-ignored paths and unregisters the artifact.

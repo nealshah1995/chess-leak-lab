@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Chess Leak Lab"
+description = "Free static chess improvement site that analyses games from Chess.com or Lichess in the browser with Stockfish and trains high-impact mistakes."
+version = "1.0.0"
+id = "artifacts/chess-leak-lab"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25477
+
+[services.development]
+run = "python3 -m http.server $PORT --bind 0.0.0.0 --directory ../../public"
+
+[services.production]
+serve = "static"
+publicDir = "public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25477"
+BASE_PATH = "/"
