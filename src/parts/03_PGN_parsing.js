@@ -18,3 +18,17 @@ function parsePGN(text){const out=[];for(const chunk of text.replace(/\r/g,'').s
  out.push({id:(link.match(/([A-Za-z0-9]+)\/?$/)||[])[1]||(h.White+h.Black+h.UTCDate+h.UTCTime),url:link,site,white:h.White||'?',black:h.Black||'?',we:+h.WhiteElo||0,be:+h.BlackElo||0,result:h.Result,date:(h.UTCDate||h.Date||'').replace(/\./g,'-'),speed:speedOf(tc),base,inc,ts:Date.parse((h.UTCDate||h.Date||'').replace(/\./g,'-')+'T'+(h.UTCTime||'12:00:00')+'Z')||0,...openingFrom(h),term:h.Termination||'',san,clk})}
  return out}
 
+// Make the move written as SAN on a chess.js game, quickly. chess.js's own SAN parser works out the SAN of every legal move to find the one meant, which made replaying a few thousand games (and the opening book) slow.
+// Here the from and to squares come from simple piece geometry, chess.js makes the move, and the SAN it reports is checked against what was asked for. Anything that does not match exactly goes to the slow parser, so the result is always the one chess.js would give.
+const SAN_K=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],SAN_N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+function sanMove(c,san){const s=san.replace(/[+#!?]+$/,''),slow=()=>c.move(san,{sloppy:true}),us=c.turn(),fin=x=>{if(!x)return null;if(x.san.replace(/[+#]+$/,'')===s)return x;c.undo();return null};
+ if(s==='O-O'||s==='O-O-O'){const r=us==='w'?'1':'8';return fin(c.move({from:'e'+r,to:(s==='O-O'?'g':'c')+r}))||slow()}
+ const t=/^([KQRBN])?([a-h])?([1-8])?x?([a-h])([1-8])(?:=([QRBN]))?$/.exec(s);if(!t)return slow();
+ const[,pc,hf,hr,tf,trk,pr]=t,to=tf+trk,F=tf.charCodeAt(0)-97,Rk=+trk;
+ if(!pc){const d=us==='w'?1:-1;let from;if(hf&&hf!==tf)from=hf+(Rk-d);else{const one=tf+(Rk-d),p=one[1]>='1'&&one[1]<='8'&&one.length===2?c.get(one):null;from=p&&p.type==='p'&&p.color===us?one:tf+(Rk-2*d)}
+  if(!/^[a-h][1-8]$/.test(from))return slow();return fin(c.move(pr?{from,to,promotion:pr.toLowerCase()}:{from,to}))||slow()}
+ const type=pc.toLowerCase(),sq=(f,r)=>f<0||f>7||r<1||r>8?null:String.fromCharCode(97+f)+r,cands=[];
+ if(type==='n'||type==='k'){for(const[df,dr]of type==='n'?SAN_N:SAN_K){const q=sq(F+df,Rk+dr),p=q&&c.get(q);if(p&&p.type===type&&p.color===us)cands.push(q)}}
+ else for(const[df,dr]of SAN_K){if(type==='b'&&!(df&&dr))continue;if(type==='r'&&df&&dr)continue;for(let k=1;k<8;k++){const q=sq(F+df*k,Rk+dr*k);if(!q)break;const p=c.get(q);if(!p)continue;if(p.type===type&&p.color===us)cands.push(q);break}}
+ for(const from of cands){if((hf&&from[0]!==hf)||(hr&&from[1]!==hr))continue;const x=c.move({from,to});if(!x)continue;if(x.san.replace(/[+#]+$/,'')===s)return x;c.undo()}
+ return slow()}

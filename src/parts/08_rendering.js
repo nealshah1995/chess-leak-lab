@@ -6,7 +6,7 @@ const gLink=(g,i)=>{const mn=Math.floor(i/2)+1;const u=g.site==='lichess'?`${g.u
 const needAn=()=>`<div class="empty">This part needs Stockfish analysis. ${R&&R.A.length===0&&G.length?'It starts automatically after games download.':''}</div>`;
 const has=f=>S.focus.includes(f);
 
-function renderAll(){if(!G.length)return;buildOfSel();compute();extras();STDIRTY=true;if(stOn())setTimeout(renderStats,0);renderVideos();navInfo();renderHome();if(!$('#rpCat').hidden)renderRepCatalog();else if(TR.o&&!TR.active)renderYou(TR.o);renderOverview();renderGames();sparLines();statLine();renderOpenings();renderPhases();renderEndgames();renderRepeats();rerenderThemes();buildTrainSources();if(R.drills.length&&T.mode==='set'&&(!T.items.length||!$('#v-train').classList.contains('on')))buildDrills()}
+function renderAll(){if(!G.length)return;buildOfSel();compute();memoSave();extras();STDIRTY=true;if(stOn())setTimeout(renderStats,0);PTDIRTY=true;if(ptOn())setTimeout(renderPatterns,0);renderVideos();navInfo();renderHome();if(!$('#rpCat').hidden)renderRepCatalog();else if(TR.o&&!TR.active)renderYou(TR.o);renderOverview();renderGames();sparLines();statLine();renderOpenings();renderPhases();renderEndgames();renderRepeats();rerenderThemes();buildTrainSources();if(R.drills.length&&T.mode==='set'&&(!T.items.length||!$('#v-train').classList.contains('on')))buildDrills();clBack()}
 
 
 function leaks(){const L=[];const all=score(R.tot.W!=null?{W:R.tot.W,D:R.tot.D,L:R.tot.L,n:G.length}:{n:1,W:0,D:0});

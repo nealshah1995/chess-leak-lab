@@ -1,18 +1,19 @@
 """Headless check of public/index.html. Usage: python3 tests/run.py "$(cat tests/steps/ui.json)"
 Steps: "js:<expr>", "wait<ms>", "until:<expr>", "shot", "shotfull", "vp:WxH", "sq:#board:e2", or a CSS selector to click.
 Needs: pip install playwright && playwright install chromium; cd tests && npm i stockfish@17.1.0 onnxruntime-web@1.31.1 maia3-js@0.2.0 @fontsource-variable/archivo
-Env: DARK=1, NOSF17=1, NOFULL=1, MAIA404=1, HOOK=1, CLOUD=1 (switches accounts on against a fake Firebase; extra steps: "dev:<name>" opens or switches to another device, "mock:uid=<id>" sets who signs in next, "mock:dump" prints what the fake account storage holds; also needs npm i firebase@13.4.0). All network is mocked; nothing leaves the machine."""
+Env: DARK=1, NOSF17=1, NOFULL=1, MAIA404=1, HOOK=1, INJECT=<js> (appended inside the app's script block, to reach its private state when profiling, e.g. INJECT='window.__x={G:()=>G}'), CLOUD=1 (switches accounts on against a fake Firebase; extra steps: "dev:<name>" opens or switches to another device, "mock:uid=<id>" sets who signs in next, "mock:dump" prints what the fake account storage holds; also needs npm i firebase@13.4.0). All network is mocked; nothing leaves the machine."""
 import sys, json, os, time
 from playwright.sync_api import sync_playwright
 T=os.path.dirname(os.path.abspath(__file__))+'/'; F=T+'fixtures/'; NM=os.environ.get('NM',T+'node_modules/'); H=open(T+'../public/index.html',encoding='utf-8').read(); os.makedirs(T+'shots',exist_ok=True)
 if os.environ.get('HOOK'): H=H.replace('const maiaMir=','window.__maia=(...a)=>maiaPredict(...a);const maiaMir=',1); assert 'window.__maia' in H
+if os.environ.get('INJECT'): _i=H.rfind('\n}\n</script>'); assert _i>0; H=H[:_i]+'\n'+os.environ['INJECT']+H[_i:]
 CNT={}
 import base64, gzip, re
 CLOUD=bool(os.environ.get('CLOUD')); DB={}; MOCK={'uid':'u1','reads':0,'writes':0}
 if CLOUD:
     H,nsub=re.subn(r"const FBCFG=(null|\{[^}]*\});","const FBCFG={apiKey:'test-key',authDomain:'cll-test.firebaseapp.com',projectId:'cll-test',appId:'1:1:web:1'};",H,count=1); assert nsub==1
     for x,y in [("M.signInWithPopup(CL.auth,new M.GoogleAuthProvider())","M.signInAnonymously(CL.auth)"),
-                ("CL_WAIT=20000","CL_WAIT=1200"),("cloudSync('auto')},30000)","cloudSync('auto')},1200)")]:
+                ("CL_WAIT=20000","CL_WAIT=1200"),("CL_AN_RUN=150000","CL_AN_RUN=3000"),("CL_AN_IDLE=8000","CL_AN_IDLE=1200")]:
         assert x in H, x
         H=H.replace(x,y)
 CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS'}
@@ -61,9 +62,19 @@ def cloud(route):
                 if os.environ.get('VERBOSE'): print('  write',n.split('/documents/')[1],'delete' if 'delete' in w else '')
                 if 'delete' in w: DB.pop(n,None)
                 else:
-                    sz=len(json.dumps(w['update'].get('fields',{})))
-                    if sz>1400000: return J({'error':{'code':400,'message':'Document too large','status':'INVALID_ARGUMENT'}},400)
-                    DB[n]=w['update'].get('fields',{})
+                    f=w['update'].get('fields',{})
+                    if len(json.dumps(f))>1400000: return J({'error':{'code':400,'message':'Document too large','status':'INVALID_ARGUMENT'}},400)
+                    if 'updateMask' in w:   # setDoc(..., {merge:true}): only the listed field paths change
+                        doc=DB.setdefault(n,{})
+                        for path in w['updateMask'].get('fieldPaths',[]):
+                            assert '`' not in path, path
+                            segs=path.split('.'); src=f; dst=doc; ok=True
+                            for sg in segs[:-1]:
+                                src=src.get(sg,{}).get('mapValue',{}).get('fields',{}) if ok else {}
+                                dst=dst.setdefault(sg,{'mapValue':{'fields':{}}})['mapValue'].setdefault('fields',{})
+                            if segs[-1] in src: dst[segs[-1]]=src[segs[-1]]
+                            else: dst.pop(segs[-1],None)
+                    else: DB[n]=f
                 res.append({'updateTime':now()})
             return J({'writeResults':res,'commitTime':now()})
     print('UNMOCKED cloud call',req.method,u[:120]); return route.abort()
@@ -74,7 +85,7 @@ def dump():
         if 'b' in f and 'bytesValue' in f['b']:
             raw=gzip.decompress(base64.b64decode(f['b']['bytesValue'])); o=json.loads(raw); info={'gz':len(base64.b64decode(f['b']['bytesValue'])),'raw':len(raw),'keys':len(o)}
             if short.endswith('/s/kv'): info['kv']={k:(v['v'][:200]) for k,v in o.items()}
-        elif 'b' in f: info={'ix':{k:v.get('stringValue') for k,v in f['b'].get('mapValue',{}).get('fields',{}).items()}}
+        elif 'c' in f: info={'chunks':{k:{a:(b.get('integerValue') or b.get('stringValue')) for a,b in v.get('mapValue',{}).get('fields',{}).items()} for k,v in f['c'].get('mapValue',{}).get('fields',{}).items()}}
         out[short]=info
     return {'docs':out,'reads':MOCK['reads'],'writes':MOCK['writes'],'deleted':MOCK.get('deleted',0)}
 def handler(route):
@@ -116,7 +127,9 @@ with sync_playwright() as p:
         return DEV[name]
     pg=device('A')
     n=0
+    seen=0
     for s in steps:
+        if os.environ.get('VERBOSE') and len(errs)>seen: print('  errors before step',repr(s[:70]),':',errs[seen:seen+3]); seen=len(errs)
         if s.startswith('dev:'): pg=device(s[4:]); print('DEV>',s[4:])
         elif s.startswith('mock:uid='): MOCK['uid']=s[9:]
         elif s.startswith('mock:fail='): MOCK['fail']=int(s[10:])

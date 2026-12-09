@@ -1,12 +1,15 @@
 /* ---------- opening names and variations under the boards ---------- */
-let OBK=null;
-function obBuild(){if(OBK)return OBK;const t0=performance.now();OBK=new Map();const F=OPN_F.split('|');const c=new Chess();let prev=[];const keys=[keyOf(c.fen())];
- const node=k=>{let o=OBK.get(k);if(!o)OBK.set(k,o={n:'',e:'',d:99,k:new Map()});return o};node(keys[0]);
- for(const ln of OPN_D.split('\n')){const[a,eco,fi,v]=ln.split('|');const sp=a.indexOf(' ');const keep=+a.slice(0,sp);const add=a.slice(sp+1).split(' ').filter(Boolean);
+// The book is replayed from its compact list with chess.js, which takes a second or more. obStep does a slice of that work (ms of budget, 0 for all the rest) and returns true once the book is complete; the page warms it in short slices after loading so nothing freezes, and obBuild finishes whatever is left when the book is needed right now.
+let OBK=null,OBS=null;
+function obStep(ms){if(OBK&&OBK.done)return true;if(!OBS){OBK=new Map();const c=new Chess();OBS={F:OPN_F.split('|'),L:OPN_D.split('\n'),i:0,c,prev:[],keys:[keyOf(c.fen())],t:0}}
+ const st=OBS,c=st.c,prev=st.prev,keys=st.keys,t0=performance.now(),node=k=>{let o=OBK.get(k);if(!o)OBK.set(k,o={n:'',e:'',d:99,k:new Map()});return o};node(keys[0]);
+ while(st.i<st.L.length){if(ms&&performance.now()-t0>ms){st.t+=performance.now()-t0;return false}
+  const[a,eco,fi,v]=st.L[st.i++].split('|');const sp=a.indexOf(' ');const keep=+a.slice(0,sp);const add=a.slice(sp+1).split(' ').filter(Boolean);
   while(prev.length>keep){c.undo();prev.pop();keys.pop()}
-  let ok=true;for(const s of add){const m=c.move(s);if(!m){ok=false;break}const k=keyOf(c.fen());node(keys[keys.length-1]).k.set(m.san,k);node(k);keys.push(k);prev.push(m.san)}
-  if(!ok)continue;for(const k of keys)node(k).c=(node(k).c||0)+1;const o=node(keys[keys.length-1]);if(!o.n||prev.length<o.d){o.n=F[+fi]+(v?': '+v:'');o.e=eco;o.d=prev.length}}
- OBK.ms=Math.round(performance.now()-t0);return OBK}
+  let ok=true;for(const s of add){const m=sanMove(c,s);if(!m){ok=false;break}const k=keyOf(c.fen());node(keys[keys.length-1]).k.set(m.san,k);node(k);keys.push(k);prev.push(m.san)}
+  if(!ok)continue;for(const k of keys)node(k).c=(node(k).c||0)+1;const o=node(keys[keys.length-1]);if(!o.n||prev.length<o.d){o.n=st.F[+fi]+(v?': '+v:'');o.e=eco;o.d=prev.length}}
+ OBK.ms=Math.round(st.t+performance.now()-t0);OBK.done=true;OBS=null;return true}
+function obBuild(){if(!OBK||!OBK.done)obStep(0);return OBK}
 function obAt(fen){return obBuild().get(keyOf(fen))}
 // Name of the position, walking back through the moves that led to it.
 function obName(hist){const B=obBuild();for(let j=hist.length-1;j>=0;j--){const o=B.get(keyOf(hist[j]));if(o&&o.n)return{n:o.n,e:o.e,inBook:B.has(keyOf(hist[hist.length-1])),at:j}}return null}
@@ -29,4 +32,4 @@ function opxUpdate(el,fen,hist,o={}){if(!el)return;const nm=obName(hist&&hist.le
 // Enter a variation on the analysis board.
 function hist0(fen){return EXH.get(keyOf(fen))||[fen]}
 const EXH=new Map();
-setTimeout(()=>{try{obBuild()}catch(e){}},1500);
+(function obWarm(wait){setTimeout(()=>{try{if(!obStep(12))obWarm(25)}catch(e){}},wait)})(1500);

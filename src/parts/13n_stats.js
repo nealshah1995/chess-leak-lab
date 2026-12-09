@@ -144,7 +144,8 @@ function renderStats(){const el=$('#stBody');if(!el)return;STDIRTY=false;if(!G.l
  b.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX-w/2))+'px';tip.style.top=Math.max(6,e.clientY-tip.offsetHeight-14)+'px'});
  b.addEventListener('pointerleave',()=>{tip.hidden=true});
  b.addEventListener('click',e=>{const s=e.target.closest('[data-stsp]'),p=e.target.closest('[data-stper]'),g=e.target.closest('[data-stg]');
-  if(s){STF.sp=s.dataset.stsp;LS.set('stf',STF);renderStats()}else if(p){STF.per=p.dataset.stper;LS.set('stf',STF);renderStats()}
-  else if(g){const i=G.findIndex(x=>x.site+':'+x.id===g.dataset.stg);if(i>=0){location.hash='#games';setTimeout(()=>{const r=$(`#gRows tr[data-gi="${i}"]`);if(r)r.click()},60)}}})})();
+  if(s){STF.sp=s.dataset.stsp;LS.set('stf',STF);PTDIRTY=true;renderStats()}else if(p){STF.per=p.dataset.stper;LS.set('stf',STF);PTDIRTY=true;renderStats()}
+  else if(g)openGame(g.dataset.stg)})})();
+function openGame(key){const x=G.find(y=>y.site+':'+y.id===key);if(x){location.hash='#games';setTimeout(()=>gameReport(x),60)}}
 const stOn=()=>$('#v-stats')&&$('#v-stats').classList.contains('on');
 addEventListener('hashchange',()=>{if(location.hash==='#stats'&&STDIRTY)setTimeout(renderStats,0)});

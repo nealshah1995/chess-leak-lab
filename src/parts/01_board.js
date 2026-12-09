@@ -20,12 +20,15 @@ class Bd{constructor(el,o={}){this.el=el;this.view=!!o.view;el.innerHTML='';
   this.cg.set({fen:ch.fen(),orientation:o.flip?'black':'white',turnColor:turn,lastMove:o.last||undefined,check:ch.in_check(),movable:{color:turn,dests,showDests:OPT.dots,events:{after:(a,b)=>onMove(a,b)}}});this._sh((o.shapes||[]).filter(Boolean))}
  shapes(s){this._sh((s||[]).filter(Boolean))}
  _sh(a){if(!this.el.offsetWidth){this.pend=a;this.cg.setAutoShapes([]);return}this.pend=null;this.cg.setAutoShapes(a)}
+ // Called when the board's page is left: arrows are put aside (redraw brings them back), because Chessground cannot place them on a board with no size.
+ park(){try{const a=this.cg.state.drawable.autoShapes;if(a&&a.length){this.pend=a;this.cg.setAutoShapes([])}}catch(e){}}
  lock(){this.cg.set({movable:{color:undefined,dests:new Map()}})}
  redraw(){if(!this.el.isConnected){BOARDS.delete(this);try{this.cg.destroy()}catch(e){}return}if(!this.el.offsetWidth)return;try{this.cg.redrawAll();if(this.pend&&this.el.offsetWidth)this._sh(this.pend)}catch(e){}}
- reconf(){this.cg.set({coordinates:!this.view&&OPT.coords,animation:{enabled:OPT.anim>0,duration:OPT.anim},movable:{showDests:OPT.dots}});this.redraw()}}
+ reconf(){this.cg.set({coordinates:!this.view&&OPT.coords,animation:{enabled:!this.still&&OPT.anim>0,duration:OPT.anim},movable:{showDests:OPT.dots}});this.redraw()}}
 const arrow=(u,brush)=>u&&u.length>=4?{orig:u.slice(0,2),dest:u.slice(2,4),brush}:null;
 const lastOf=u=>u?[u.slice(0,2),u.slice(2,4)]:undefined;
-function mini(el,fen,me,best){const b=new Bd(el,{view:true});b.show(fen,{flip:me==='b',shapes:[arrow(best,'green')]});return b}
+// A thumbnail is set up once and never moves, so it is drawn without animation: an animation that ends after its page has been left would redraw the arrow on a board with no size.
+function mini(el,fen,me,best){const b=new Bd(el,{view:true});b.still=true;b.cg.set({animation:{enabled:false}});b.show(fen,{flip:me==='b',shapes:[arrow(best,'green')]});return b}
 
 /* move list with first/prev/next/last, like Lichess */
 let ACTIVE_NAV=null;

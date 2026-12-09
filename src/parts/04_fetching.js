@@ -20,7 +20,7 @@ async function fetchLichess(u,o,prog){const pt=[...new Set(o.tc.flatMap(t=>t==='
 function prepGames(raw,user){let u=(user||'').toLowerCase();
  if(!u){const c={};for(const g of raw){c[g.white.toLowerCase()]=(c[g.white.toLowerCase()]||0)+1;c[g.black.toLowerCase()]=(c[g.black.toLowerCase()]||0)+1}u=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
  const out=[];for(const g of raw){const me=g.white.toLowerCase()===u?'w':g.black.toLowerCase()===u?'b':null;if(!me)continue;
-  const c=new Chess();const fens=[c.fen()],mv=[];for(const s of g.san){const m=c.move(s,{sloppy:true});if(!m)break;mv.push({san:m.san,uci:m.from+m.to+(m.promotion||''),cap:m.captured||'',from:m.from,to:m.to});fens.push(c.fen())}
+  const c=new Chess();const fens=[c.fen()],mv=[];for(const s of g.san){const m=sanMove(c,s);if(!m)break;mv.push({san:m.san,uci:m.from+m.to+(m.promotion||''),cap:m.captured||'',from:m.from,to:m.to});fens.push(c.fen())}
   if(mv.length<2)continue;const res=g.result==='1/2-1/2'?'D':(g.result==='1-0')===(me==='w')?'W':'L';
   out.push({...g,me,res,my:me==='w'?g.we:g.be,opp:me==='w'?g.be:g.we,oppName:me==='w'?g.black:g.white,mv,fens,end:c.in_checkmate()?'mate':(c.in_stalemate()||c.in_draw())?'draw':'',ev:null})}
  return{games:out,user:u}}

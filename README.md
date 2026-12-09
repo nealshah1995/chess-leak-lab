@@ -27,4 +27,4 @@ Google sign-in and saving to an account are optional and run on Firebase. They a
 
 ## Licence
 
-Not chosen yet. See `THIRD-PARTY.md` for what the bundled libraries require.
+GNU General Public License, version 3 (see `LICENSE`), because the board library is licensed that way. `THIRD-PARTY.md` lists the bundled libraries and their licences.

@@ -10,7 +10,16 @@ const sideN=s=>s==='w'?'White':'Black';
 function badge(k,big){const K=KIND[k];return K?`<span class="kb${big?' big':''}" style="background:${K[2]}" title="${K[0]}">${K[1]}</span>`:''}
 function badgeShape(sq,k){const K=KIND[k];if(!K||!sq)return null;return{orig:sq,customSvg:{html:`<g transform="translate(64,-6)"><circle cx="18" cy="18" r="17" fill="${K[2]}" stroke="#fff" stroke-width="3"/><text x="18" y="25" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="${K[1].length>1?17:21}" fill="#fff">${K[1]}</text></g>`}}}
 function material(fen){let w=0,b=0;for(const ch of fen.split(' ')[0]){const l=ch.toLowerCase();if(VAL[l]!=null&&l!=='k'){if(ch===l)b+=VAL[l];else w+=VAL[l]}}return w-b}
-function isSac(fen,mv){const c=new Chess(fen);const m=c.move({from:mv.from,to:mv.to,promotion:'q'});if(!m)return false;const v=VAL[m.piece];if(v<3)return false;const cv=m.captured?VAL[m.captured]:0;
+// Cheap and exact first look for isSac, so chess.js only runs when a sacrifice is possible at all: the piece moved is a knight or bigger, is worth at least two points more than what it took, and an enemy piece bears on the square it landed on.
+function sacMaybe(fen,mv){if(!mv.san||!mv.from||!mv.to)return true;const pc=mv.san[0],v=pc==='N'||pc==='B'?3:pc==='R'?5:pc==='Q'?9:0;if(v<3||v-(mv.cap?VAL[mv.cap]||0:0)<2)return false;
+ const B=[];for(const ch of fen.split(' ')[0]){if(ch==='/')continue;if(ch>='1'&&ch<='8'){for(let k=+ch;k--;)B.push('')}else B.push(ch)}
+ const ix=s=>(8-+s[1])*8+s.charCodeAt(0)-97,f=ix(mv.from),t=ix(mv.to),white=fen.split(' ')[1]==='w';B[t]=B[f];B[f]='';
+ const foe=ch=>white?ch>='a':ch<'a',tf=t%8,tr=t>>3,at=(df,dr)=>{const x=tf+df,y=tr+dr;return x<0||x>7||y<0||y>7?null:B[y*8+x]};
+ for(const[df,dr]of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]){const p=at(df,dr);if(p&&foe(p)&&p.toLowerCase()==='n')return true}
+ for(const[df,dr]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const diag=df&&dr;for(let k=1;k<8;k++){const p=at(df*k,dr*k);if(p===null)break;if(!p)continue;
+   if(foe(p)){const l=p.toLowerCase();if(l==='q'||(diag?l==='b':l==='r')||(k===1&&(l==='k'||(l==='p'&&diag&&dr===(white?-1:1)))))return true}break}}
+ return false}
+function isSac(fen,mv){if(!sacMaybe(fen,mv))return false;const c=new Chess(fen);const m=c.move({from:mv.from,to:mv.to,promotion:'q'});if(!m)return false;const v=VAL[m.piece];if(v<3)return false;const cv=m.captured?VAL[m.captured]:0;
  const caps=c.moves({verbose:true}).filter(x=>x.to===m.to&&x.captured);if(!caps.length)return false;caps.sort((p,q)=>VAL[p.piece]-VAL[q.piece]);const lo=caps[0];c.move(lo);const recap=c.moves({verbose:true}).some(x=>x.to===m.to&&x.captured);
  return(!recap&&v-cv>=2)||(VAL[lo.piece]<v&&v-VAL[lo.piece]>=2&&v-cv>=2)}
 function classify(g){const E=g.rv||g.ev;if(!E)return[];const th=SENS[S.sens];const out=[];let prev=0;
@@ -55,17 +64,30 @@ async function deepReview(g){const tok=++gRevTok;const key=`rv:${g.site}:${g.id}
   rv.push(toWhite(await e.go(f,d,2),f));const st=$('#gRevSt');if(st)st.innerHTML=`<span class="spin"></span>Running full review at depth ${d}: ${Math.round(i/g.fens.length*100)}%`}
  g.rv=rv;if(!g.ev)g.ev=rv;await IDB.set(key,rv);addIdx(key);anDirty(key);return tok===gRevTok}
 
+// How far each analyzed game swung, from your side: best and worst win chance you faced on your own moves, and the move (ti) where a winning position lost the most.
+function gSwing(g){if(!g.ev)return null;if(g.sw&&g.sw.ev===g.ev)return g.sw;const sg=g.me==='w'?1:-1,me=g.me==='w'?0:1;let peak=0,low=100,ol=100,pi=-1,ti=-1,td=0;
+ // peak and low: your win chance with you to move. ol: your win chance at its lowest with the opponent to move, which is their best moment seen the way yours is.
+ for(let i=0;i<g.ev.length&&i<g.fens.length;i++){const a=g.ev[i];if(!a)continue;const w=wp(a.c*sg);if(i%2!==me){if(w<ol)ol=w;continue}if(w>peak){peak=w;pi=i}if(w<low)low=w;const b=g.ev[i+1];if(b&&w>=80){const d=w-wp(b.c*sg);if(d>td){td=d;ti=i}}}
+ return g.sw={ev:g.ev,peak,low,ol,pi,ti:ti>=0?ti:pi,td}}
+const G_KINDS=[['any','Any kind'],['thrown','Winning, but not won'],['saved','Losing, but saved'],['time','Lost on time'],['upset','Beat a higher-rated player'],['slip','Lost to a lower-rated player'],['short','25 moves or fewer'],['long','60 moves or more']];
+let gKf='any';
+function gKindOk(g,k){const n=Math.ceil(g.mv.length/2),sw=k==='thrown'||k==='saved'?gSwing(g):null;
+ return k==='any'||(k==='thrown'&&!!sw&&sw.peak>=85&&g.res!=='W')||(k==='saved'&&!!sw&&sw.low<=15&&g.res!=='L')||(k==='time'&&g.res==='L'&&stEnd(g)==='On time')||(k==='upset'&&g.res==='W'&&g.my>0&&g.opp-g.my>=50)||(k==='slip'&&g.res==='L'&&g.opp>0&&g.my-g.opp>=50)||(k==='short'&&n<=25)||(k==='long'&&n>=60)}
+// Open Game breakdown showing one kind of game (used by the Patterns page).
+function showGamesKind(k){gKf=k;gShowN=60;location.hash='#games';const e=$('#gKf');if(e)e.value=k;renderGames()}
 /* list */
 function renderGames(){if(!G.length){$('#gEmpty').innerHTML='<div class="empty">Pull your games on Games &amp; filters first.</div>';$('#gPlay').hidden=true;$('#gTable').hidden=true;return}
  $('#gEmpty').innerHTML='';$('#gPlay').hidden=false;$('#gTable').hidden=false;const q=($('#gQ')?.value||'').toLowerCase(),rf=$('#gRf')?.value||'any',af=$('#gAf')?.value||'any';
  const so=$('#gSo')?.value||'new',SO_={new:(a,b)=>b.ts-a.ts,old:(a,b)=>a.ts-b.ts,hi:(a,b)=>(b.opp||0)-(a.opp||0),lo:(a,b)=>(a.opp||0)-(b.opp||0),gap:(a,b)=>((b.opp||0)-(b.my||0))-((a.opp||0)-(a.my||0))};
- const list=G.slice().sort(SO_[so]).filter(g=>ofOk(g)&&(!q||(g.oppName+' '+g.open).toLowerCase().includes(q))&&(rf==='any'||g.res===rf)&&(af==='any'||(af==='y')===!!g.ev));
+ const list=G.slice().sort(SO_[so]).filter(g=>ofOk(g)&&(!q||(g.oppName+' '+g.open).toLowerCase().includes(q))&&(rf==='any'||g.res===rf)&&(af==='any'||(af==='y')===!!g.ev)&&gKindOk(g,gKf));
  const accOf=g=>g.ms&&g.ms.length?(g.ms.reduce((s,m)=>s+m.acc,0)/g.ms.length).toFixed(1)+'%':'–';
- if(!$('#gQ'))$('#gTable').innerHTML=`<div class="tbar" style="margin-bottom:10px"><label>Search<input id="gQ" placeholder="Opponent or opening" spellcheck="false"></label><label>Result<select id="gRf"><option value="any">All</option><option value="W">Wins</option><option value="L">Losses</option><option value="D">Draws</option></select></label><label>Status<select id="gAf"><option value="any">All games</option><option value="y">Analyzed</option><option value="n">Not analyzed yet</option></select></label><label>Sort<select id="gSo"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="hi">Highest-rated opponent</option><option value="lo">Lowest-rated opponent</option><option value="gap">Biggest rating gap (stronger opponents first)</option></select></label></div><div id="gRows"></div>`;
+ if(!$('#gQ'))$('#gTable').innerHTML=`<div class="tbar" style="margin-bottom:10px"><label>Search<input id="gQ" placeholder="Opponent or opening" spellcheck="false"></label><label>Result<select id="gRf"><option value="any">All</option><option value="W">Wins</option><option value="L">Losses</option><option value="D">Draws</option></select></label><label>Status<select id="gAf"><option value="any">All games</option><option value="y">Analyzed</option><option value="n">Not analyzed yet</option></select></label><label>Kind<select id="gKf">${G_KINDS.map(([k,l])=>`<option value="${k}"${k===gKf?' selected':''}>${l}</option>`).join('')}</select></label><label>Sort<select id="gSo"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="hi">Highest-rated opponent</option><option value="lo">Lowest-rated opponent</option><option value="gap">Biggest rating gap (stronger opponents first)</option></select></label></div><div id="gRows"></div>`;
  $('#gRows').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Opponent</th><th>Side</th><th>Opening</th><th>Result</th><th class="n">Accuracy</th><th></th></tr></thead><tbody>${list.slice(0,gShowN).map(g=>`<tr class="click${g===gSel?' cur':''}" data-gi="${G.indexOf(g)}" tabindex="0"><td>${esc(g.date)}</td><td>${esc(g.oppName)} <span class="mut">${g.opp||''}</span></td><td>${sideN(g.me)}</td><td>${esc(g.fam)}</td><td style="color:var(--${g.res==='W'?'good':g.res==='L'?'bad':'mut'});font-weight:600">${g.res==='W'?'Won':g.res==='L'?'Lost':'Draw'}</td><td class="n">${accOf(g)}</td><td>${g.rv?'<span class="tag g">Reviewed</span>':g.ev?'':'<span class="mut" style="font-size:13px">Review</span>'}</td></tr>`).join('')}</tbody></table>${list.length>gShowN?`<button class="btn" id="gMore" style="margin-top:12px">Show more (${fmt(list.length-gShowN)} left)</button>`:''}<p class="note">${fmt(list.length)} game${list.length===1?'':'s'}${OF.v!=='all'?' against '+esc(ofLabel())+' (change it with the opponent filter at the top)':''}. Click any game, analyzed or not, for a full review.</p>`;
  if($('#gMore'))$('#gMore').onclick=()=>{gShowN+=100;renderGames()};
- if(!gSel){const first=list.find(g=>g.ev)||list[0];if(first)gameReport(first)}}
-document.addEventListener('input',e=>{if(e.target.id==='gQ'){gShowN=60;renderGames()}});document.addEventListener('change',e=>{if(e.target.id==='gRf'||e.target.id==='gAf'||e.target.id==='gSo'){gShowN=60;renderGames()}});
+ // The first game is opened when this page is looked at, not on every rebuild: opening it draws the board, reads the opening book and may start a full engine review.
+ if(!gSel&&$('#v-games').classList.contains('on')){const first=list.find(g=>g.ev)||list[0];if(first)gameReport(first)}}
+addEventListener('hashchange',()=>{if(location.hash==='#games'&&!gSel&&G.length)setTimeout(()=>{if(!gSel)renderGames()},90)});
+document.addEventListener('input',e=>{if(e.target.id==='gQ'){gShowN=60;renderGames()}});document.addEventListener('change',e=>{if(e.target.id==='gKf')gKf=e.target.value;if(e.target.id==='gRf'||e.target.id==='gAf'||e.target.id==='gSo'||e.target.id==='gKf'){gShowN=60;renderGames()}});
 
 /* review screen */
 async function gameReport(g){gSel=g;gExp=null;gRetry=null;gThreat=false;$$('#gRows tr[data-gi]').forEach(r=>r.classList.toggle('cur',G[+r.dataset.gi]===g));

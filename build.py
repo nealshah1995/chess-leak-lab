@@ -18,7 +18,7 @@ ORDER = ['00_pre', '00b_openings', '01_board', '02_settings', '02b_store', '03_P
          '04_fetching', '05_engine', '06_derivation', '07_report_computation', '08_rendering',
          '09_training', '10_skill_profile', '11_game_reports', '12_opening_sparring',
          '13_daily_session', '13b_repertoire', '13c_videos', '13d_home', '13e_ui', '13f_lab',
-         '13g_tactics', '13h_openx', '13i_improve', '13j_openex', '13k_extras', '13l_engines', '13m_cloud', '13n_stats',
+         '13g_tactics', '13h_openx', '13i_improve', '13j_openex', '13k_extras', '13l_engines', '13m_cloud', '13n_stats', '13o_patterns',
          '14_navigation_and_actions']
 js = rd('src', 'rep.js') + '\n' + ''.join(rd('src', 'parts', o + '.js') for o in ORDER)
 
