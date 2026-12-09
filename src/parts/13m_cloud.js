@@ -13,7 +13,7 @@ function cloudLoad(){return CL.loading||(CL.loading=(async()=>{
   const app=a.initializeApp(FBCFG);CL.m=b;CL.fs=c;CL.auth=b.getAuth(app);CL.db=c.getFirestore(app);
   await new Promise(res=>{let first=true;const done=()=>{if(first){first=false;res()}};b.onAuthStateChanged(CL.auth,u=>{const f=first;done();cloudUser(u,f)},done)});
   return true})().catch(e=>{CL.loading=null;throw e}))}
-function cloudUser(u,first){const had=CL.user;CL.user=u||null;
+function cloudUser(u,first){const had=CL.user;CL.user=u||null;if((had&&had.uid)!==(u&&u.uid))adAuth();
  if(u){LS.set('acct',{uid:u.uid,name:u.displayName||'',email:u.email||''});CL.st='in';renderAcct();if(!had)cloudSync(first?'load':'signin')}
  else{try{localStorage.removeItem('cll.acct')}catch(e){}CL.st='off';CL.open=false;renderAcct();renderStore()}}
 function cloudWhy(e){const c=String(e&&e.code||''),m=String(e&&e.message||e||'');
@@ -39,7 +39,7 @@ async function cloudOut(wipe){if(!CL.user)return;try{if(CL.dkv&&!CL.stale&&!CL.b
  try{await CL.m.signOut(CL.auth)}catch(e){}
  if(wipe){await devWipe();try{localStorage.removeItem('cll.cloud');sessionStorage.setItem('cll.note','Signed out. This device was cleared.')}catch(e){}location.reload()}else toast('Signed out. Your progress stays on this device.')}
 async function cloudDelete(){if(!CL.user||CL.busy)return;const F=CL.fs;clearTimeout(CL.timer);CL.timer=null;clearTimeout(CL.atimer);CL.atimer=null;CL.busy=true;CL.st='sync';renderAcct();
- try{await clDelete([clRef('s','kv'),...await anDocs()]);CL.an=null;await IDB.del('cloudan')}catch(e){CL.st='err';CL.msg=cloudWhy(e);CL.busy=false;renderAcct();toast('Could not delete your saved data. Nothing was removed.');return}
+ try{await clDelete([clRef('s','kv'),...await anDocs(),CL.fs.doc(CL.db,'usage',CL.user.uid)]);CL.an=null;await IDB.del('cloudan')}catch(e){CL.st='err';CL.msg=cloudWhy(e);CL.busy=false;renderAcct();toast('Could not delete your saved data. Nothing was removed.');return}
  try{localStorage.removeItem('cll.cloud')}catch(e){}
  try{await CL.m.deleteUser(CL.user);toast('Your account and everything saved to it are deleted. This device keeps its own copy.')}
  catch(e){try{await CL.m.signOut(CL.auth)}catch(x){}toast(/requires-recent-login/.test(String(e&&e.code))?'Your saved data is deleted. To remove the sign-in record too, sign in again and press Delete once more.':'Your saved data is deleted and you are signed out.')}
@@ -144,12 +144,13 @@ function renderAcct(){const el=$('#cacct'),hint=$('#cHint');if(!el)return;if(!CL
  if(!name){el.innerHTML=`<button type="button" class="btn sm" id="cIn"${CL.st==='load'?' disabled':''}>${CL.st==='load'?'Opening Google…':'Sign in with Google'}</button><span>Saves your progress to your account</span>`;return}
  const email=CL.user?CL.user.email:'',st=!CL.user?(CL.st==='err'?CL.msg:'Connecting…'):CL.stale?'Newer progress is ready':CL.st==='sync'?'Saving…':CL.st==='err'?CL.msg:CL.last?'Saved '+clAgo(CL.last):'Signed in';
  el.innerHTML=`<button type="button" class="cuser" id="cMenu" aria-expanded="${CL.open}"><span class="cav" aria-hidden="true">${esc((name[0]||'?').toUpperCase())}</span><span class="cn"><b>${esc(name)}</b><i>${esc(st)}</i></span></button>`+
-  (CL.open&&CL.user?`<div class="cmenu">${email&&email!==name?`<span>${esc(email)}</span>`:''}${CL.stale?'<button type="button" data-c="reload">Reload with newer progress</button>':'<button type="button" data-c="sync">Save now</button>'}<button type="button" data-c="out">Sign out</button><button type="button" data-c="outw">Sign out and clear this device</button><button type="button" data-c="del">Delete account and saved data</button><span>Saved to your account: progress, settings and game analysis.${CL.warn?' Some analysis is too large to save and stays on this device.':''} Your Lichess token is never saved there.</span></div>`:'')}
+  (CL.open&&CL.user?`<div class="cmenu">${email&&email!==name?`<span>${esc(email)}</span>`:''}${LS.get('adm','')===CL.user.uid?'<button type="button" data-c="admin">Admin</button>':''}${CL.stale?'<button type="button" data-c="reload">Reload with newer progress</button>':'<button type="button" data-c="sync">Save now</button>'}<button type="button" data-c="out">Sign out</button><button type="button" data-c="outw">Sign out and clear this device</button><button type="button" data-c="del">Delete account and saved data</button><span>Saved to your account: progress, settings, game analysis and a few usage figures.${CL.warn?' Some analysis is too large to save and stays on this device.':''} Your Lichess token is never saved there.</span></div>`:'')}
 function cloudClick(e){const t=e.target.closest('button');if(!t)return;
  if(t.id==='cIn'||t.id==='cHintB'){cloudSignIn();return}
  if(t.id==='cMenu'){CL.open=!CL.open;renderAcct();return}
  const c=t.dataset.c;if(!c)return;
  if(c==='sync'){cloudSync('manual');return}
+ if(c==='admin'){CL.open=false;renderAcct();$('#snav').classList.remove('open');location.hash='#admin';return}
  if(c==='reload'){location.reload();return}
  if(c==='out'){CL.open=false;cloudOut(false);return}
  if(c==='outw'||c==='del'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent=c==='del'?'Click again to delete everything saved to your account':'Click again to sign out and clear this device';return}CL.open=false;if(c==='del')cloudDelete();else cloudOut(true)}}

@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Firestore rules for the site. Paste them into the Firebase console (Firestore Database, Rules) and publish.
+// Replace OWNER_EMAIL_HERE with the Google address of the person who runs the site. That address is kept
+// here, in the project's private rules, and never in the site's code.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The owner: the one account that may read the usage figures on the Admin page.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'OWNER_EMAIL_HERE'
+        && request.auth.token.email_verified == true;
+    }
+
+    // A counter in a new document: a whole number from 0 up to max.
+    function first(k, max) {
+      return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) >= 0
+        && request.resource.data.get(k, 0) <= max;
+    }
+
+    // A counter in an existing document: it may only go up, by at most max in one write.
+    function bump(k, max) {
+      return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) >= resource.data.get(k, 0)
+        && request.resource.data.get(k, 0) - resource.data.get(k, 0) <= max;
+    }
+
+    // daily/{day}: day is the number of days since 1970 (UTC). Only yesterday, today and tomorrow can be written.
+    function dayOk(day) {
+      return day.matches('[0-9]{5}')
+        && int(day) * 86400000 <= request.time.toMillis() + 86400000
+        && int(day) * 86400000 >= request.time.toMillis() - 172800000;
+    }
+
+    function dailyKeys() {
+      return request.resource.data.keys().hasOnly([
+        'v', 'u', 'n', 's', 'g', 'si', 'm',
+        'rs', 'rc', 'rr', 'ro', 'rx',
+        'p_home', 'p_setup', 'p_leaks', 'p_prog', 'p_stats', 'p_patt', 'p_games', 'p_open',
+        'p_mid', 'p_end', 'p_tac', 'p_train', 'p_lab', 'p_vid', 'p_info'
+      ]);
+    }
+
+    // Each account's own saved progress, settings and game analysis.
+    match /users/{uid}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // One small document of usage figures per account. The account writes its own; the owner reads them all.
+    match /usage/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'e', 'cu', 'cs', 't0', 't1', 'v', 's', 'ad', 'gp', 'ga', 'gn', 'm'])
+        && request.resource.data.get('e', '') == request.auth.token.email
+        && request.resource.data.get('n', '') is string && request.resource.data.get('n', '').size() <= 100
+        && request.resource.data.get('cu', '') is string && request.resource.data.get('cu', '').size() <= 60
+        && request.resource.data.get('cs', '') is string && request.resource.data.get('cs', '').size() <= 20
+        && request.resource.data.get('t0', 0) is number
+        && request.resource.data.get('t1', 0) is number
+        && request.resource.data.get('v', 0) is number
+        && request.resource.data.get('s', 0) is number
+        && request.resource.data.get('ad', 0) is number
+        && request.resource.data.get('gp', 0) is number
+        && request.resource.data.get('ga', 0) is number
+        && request.resource.data.get('gn', 0) is number
+        && request.resource.data.get('m', 0) is number;
+    }
+
+    // Daily totals for everyone, signed in or not: counters only, nothing that identifies a visitor.
+    // Anyone may add a bounded amount to the current day's counters; only the owner may read them.
+    match /daily/{day} {
+      allow read: if isOwner();
+      allow create: if dayOk(day) && dailyKeys()
+        && first('v', 1) && first('u', 1) && first('n', 1) && first('s', 1800) && first('g', 500) && first('si', 1) && first('m', 1)
+        && first('rs', 1) && first('rc', 1) && first('rr', 1) && first('ro', 1) && first('rx', 1)
+        && first('p_home', 200) && first('p_setup', 200) && first('p_leaks', 200) && first('p_prog', 200) && first('p_stats', 200)
+        && first('p_patt', 200) && first('p_games', 200) && first('p_open', 200) && first('p_mid', 200) && first('p_end', 200)
+        && first('p_tac', 200) && first('p_train', 200) && first('p_lab', 200) && first('p_vid', 200) && first('p_info', 200);
+      allow update: if dayOk(day) && dailyKeys()
+        && bump('v', 1) && bump('u', 1) && bump('n', 1) && bump('s', 1800) && bump('g', 500) && bump('si', 1) && bump('m', 1)
+        && bump('rs', 1) && bump('rc', 1) && bump('rr', 1) && bump('ro', 1) && bump('rx', 1)
+        && bump('p_home', 200) && bump('p_setup', 200) && bump('p_leaks', 200) && bump('p_prog', 200) && bump('p_stats', 200)
+        && bump('p_patt', 200) && bump('p_games', 200) && bump('p_open', 200) && bump('p_mid', 200) && bump('p_end', 200)
+        && bump('p_tac', 200) && bump('p_train', 200) && bump('p_lab', 200) && bump('p_vid', 200) && bump('p_info', 200);
+    }
+  }
+}

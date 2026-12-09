@@ -297,6 +297,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:color-mix(in srgb,
  <div class="play"><div class="bcol"><div class="bd" id="lpBoard"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div></div><div class="side" id="lpPanel"></div></div></div></section>
 <section class="view band" id="v-stats"><div class="wrap" id="stBody"></div></section>
 <section class="view band" id="v-patterns"><div class="wrap" id="ptBody"></div></section>
+<section class="view band" id="v-admin"><div class="wrap" id="adBody"></div></section>
 <section class="view band" id="v-progress"><div class="wrap" id="prBody"></div></section>
 <section class="view band" id="v-scan"><div class="wrap"><div class="phead"><div><h2>Blunder-check drill</h2><p class="mut" style="margin:0;max-width:78ch">Most rating points are lost to loose pieces. Before every move, strong players ask: which of my pieces can be taken, and which of theirs? Train that habit on 10 positions from your own games.</p></div></div>
  <div class="play"><div class="bcol"><div class="bd" id="scBoard"></div><div class="ctl"><button class="btn sm" type="button" data-settings>Board settings</button></div></div><div class="side" id="scPanel"></div></div></div></section>
@@ -477,6 +478,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .ptgs{display:grid;margin-top:8px}.ptg{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}.ptgo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:9px 2px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.ptgo>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptgo:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}.ptg .rbar{min-height:26px}.ptg .mut{font-size:13.5px}
 .lnk{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:.16em;cursor:pointer}
 .ptvs{margin:0 0 14px;font-size:14.5px}.ptvr{display:grid;grid-template-columns:82px 1fr auto;align-items:center;gap:10px;font-size:13.5px;margin-top:5px}.ptvr>span:first-child{color:var(--mut)}.ptvr>i{display:block;height:9px;background:color-mix(in srgb,var(--ink) 8%,var(--card))}.ptvr>i>b{display:block;height:100%;background:var(--ink)}.ptvr>i>b.g{background:var(--good)}.ptvr>i>b.r{background:var(--bad)}.ptvr>i>b.o{background:color-mix(in srgb,var(--mut) 55%,var(--card))}.ptvr>span:last-child{min-width:108px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* admin page */
+#adBody .card{margin-bottom:14px}.ptvr.adr{grid-template-columns:minmax(0,11.5em) 1fr auto}.ptvr.adr>span:first-child{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptvr.adr>span:last-child{min-width:4.5em}
+.adth{background:none;border:0;padding:0;font:inherit;font-weight:650;color:inherit;cursor:pointer;white-space:nowrap}.adth[aria-sort]{text-decoration:underline;text-underline-offset:.2em}#adRows{overflow-x:auto}#adRows td{font-size:14.5px}#adRows td:nth-child(n+4){white-space:nowrap}
 .st13{display:grid;gap:10px 36px;grid-template-columns:repeat(3,1fr)}@media(max-width:900px){.st13{grid-template-columns:1fr}}@media(max-width:560px){.ptgo>span:last-child{display:none}}
 </style>
 
@@ -519,20 +523,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 </div></section>
 <section class="view band" id="v-privacy"><div class="wrap doc">
  <h2>Privacy and terms</h2>
- <p class="mut">Last updated December 7, 2026.</p>
+ <p class="mut">Last updated December 8, 2026.</p>
  <h3>Without an account</h3>
- <p>You can use everything without signing in. Your games, analysis, settings and training progress are stored in your own browser, on your device. Nothing is sent to us, because there is no server of ours to send it to. Clearing your browser's site data removes it.</p>
+ <p>You can use everything without signing in. Your games, analysis, settings and training progress are stored in your own browser, on your device, and are not sent to us. Clearing your browser's site data removes them.</p>
+ <p>The site does keep simple counts of how it is used: how many visits there were each day and how long they lasted, how many games were analyzed, which pages were opened, whether the screen was a phone or a computer, and what kind of place a visit came from (a search engine or a chess site, for example). These are daily totals. They do not include your chess username, your games or anything else that identifies you, and no tracking cookie is set. To tell a first visit from a later one, your browser keeps a date for itself; that date is never sent. If your browser sends a Global Privacy Control or Do Not Track signal, your visits are left out of the counts.</p>
  <h3>With an account</h3>
  <p>Signing in with Google is optional. If you do, we keep:</p>
  <ul>
   <li>your Google account's name, email address and an account ID, so you can sign in again;</li>
   <li>your settings and training progress;</li>
-  <li>the engine analysis of your games, so it does not have to be repeated on another device.</li>
+  <li>the engine analysis of your games, so it does not have to be repeated on another device;</li>
+  <li>a few figures about your use of the site: the chess username you entered, when you first and last visited, how many visits and how much time, and how many games you have pulled and analyzed.</li>
  </ul>
- <p>This is stored with Google Firebase, in the United States, and each account can read only its own data. It is used only to run this site. It is not sold, shared, or used for advertising. Your Lichess token, if you add one, never leaves your browser.</p>
+ <p>This is stored with Google Firebase, in the United States. Through the site, each account can read only its own data. The person who runs the site can also see the usage figures in the last item, with your name and email address, to understand how the site is used. Nothing is sold, shared, or used for advertising. Your Lichess token, if you add one, never leaves your browser.</p>
  <p>To delete your account and everything saved to it, open your account in the menu and choose <b>Delete account and saved data</b>. It is removed straight away.</p>
  <h3>Services the site calls</h3>
- <p>To work, the page fetches data from other services, which see your IP address the way any website does: Chess.com and Lichess (your games, puzzles, the tablebase and explorer), jsDelivr, cdnjs and Hugging Face (engine and model files), Google Fonts (the typeface), and Google (the sign-in code loads with the page; your account is contacted only if you sign in). There are no ads, no analytics and no tracking cookies.</p>
+ <p>To work, the page fetches data from other services, which see your IP address the way any website does: Chess.com and Lichess (your games, puzzles, the tablebase and explorer), jsDelivr, cdnjs and Hugging Face (engine and model files), Google Fonts (the typeface), and Google Firebase (the sign-in code loads with the page, the usage counts described above are sent there, and your account is contacted only if you sign in). There are no ads, no tracking cookies and no outside analytics service.</p>
  <h3>Terms</h3>
  <p>The site is provided free, as is, without any warranty. Engine analysis can be wrong. Do not use the site to get help during a game you are playing; that breaks the fair-play rules of Chess.com and Lichess. Do not use it in a way that overloads it or the services it relies on. We may change or remove features, and may update this page; the date above shows the latest version.</p>
  <h3>Questions</h3>

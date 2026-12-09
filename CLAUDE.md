@@ -22,9 +22,12 @@ If a request seems to need one of these, stop and ask the owner first.
 - `src/parts/*.js`: the app, in load order (the order is the `ORDER` list in `build.py`). A new file must be added to that list.
 - `src/parts/13n_stats.js`: the Stats page (`#stats`). Every chart is hand-built inline SVG (`stLine`, `stBars`, `stDonut`, `stRadar`, `stCal`, `stSplit`); do not add a chart library. Hover text comes from `data-tip` attributes.
 - `src/parts/13o_patterns.js`: the Analysis library card (`libHtml`, `analyzeBatch`: batches of unanalyzed games, newest first) and the Patterns page (`#patterns`), which reuses the Stats chart builders. Its comparisons are against the player's own opponents, measured the same way from both sides (`gSwing`'s `ol`, `ptGame`'s `down`). A note or a colour that says better or worse must pass `ptGap` (a gap bigger than chance); do not add one that speaks on a handful of games. From Patterns, `showGamesKind` opens Game breakdown on one kind of game (the Kind filter, `G_KINDS` and `gKindOk` in `11_game_reports.js`) and `startPlayout` replays a thrown game from the move where it slipped.
+- `src/parts/13p_admin.js`: usage figures (`utStart`, `utBump`, `utFlush`) and the owner's Admin page (`#admin`, `renderAdmin`). See "Usage figures and the Admin page" below.
+- `replit.md`: the notes file Replit's Agent keeps for itself. Never change it from outside Replit: when both sides edit it, the next pull in Replit stops halfway.
+- `firestore.rules`: the Firestore rules the project must have. The owner pastes them into the Firebase console with their own address in place of `OWNER_EMAIL_HERE`.
 - `vendor/`: Chessground 9.1.1 and chess.js 0.10.3 bundled as `vendor.js`, plus Chessground's CSS.
 - `public/index.html`: the built site. Publish this folder.
-- `tests/`: headless browser checks with mocked network (see the top of `tests/run.py`). `CLOUD=1` with `tests/steps/cloud.json` and `cloud2.json` tests accounts against a fake Firebase. `VERBOSE=1` shows which step a console error came from. `INJECT='<js>'` appends code inside the app's script block, to reach its private state when profiling or comparing an old and a new function.
+- `tests/`: headless browser checks with mocked network (see the top of `tests/run.py`). `CLOUD=1` with `tests/steps/cloud.json`, `cloud2.json` and `admin.json` tests accounts and the Admin page against a fake Firebase. `VERBOSE=1` shows which step a console error came from. `INJECT='<js>'` appends code inside the app's script block, to reach its private state when profiling or comparing an old and a new function.
 
 ## How the script is put together
 
@@ -39,13 +42,13 @@ All parts are concatenated inside a single `{ }` block in one `<script>`. Conseq
 
 All of it is in `src/parts/13m_cloud.js`.
 
-- `FBCFG` at the top of that file holds the Firebase web config of the owner's project (`chess-leak-lab`). Setting it to `null` hides the feature and nothing is loaded from Google. Sign-in only works on the domains authorised in the Firebase console (chessleaklab.com and its subdomains, localhost). The config is public by design; the Firestore rules protect the data.
+- `FBCFG` at the top of that file holds the Firebase web config of the owner's project (`chess-leak-lab`). Setting it to `null` hides the feature and nothing is loaded from Google. Sign-in only works on the domains authorised in the Firebase console (the site's address, chesstuneup.com, which also covers its subdomains, and localhost). The config is public by design; the Firestore rules protect the data.
 - The Firebase SDK (version pinned in `FBU`) is loaded from gstatic shortly after the page opens (`cloudWarm`), so that the Google window can open inside the click. Never put an `await` before `signInWithPopup`: browsers block a pop-up that does not open in the same click. No account request is made until someone signs in.
 - Stored per user in Firestore: `users/{uid}/s/kv` (every synced setting in one document, each with a last-changed time), `users/{uid}/ac/{chunk}` (saved analysis in append-only chunks of up to `CL_PER` games) and `users/{uid}/s/ax` (the index of chunks, `{c:{chunkId:{n,s}}}`). Documents are gzipped JSON and must stay under 1 MiB. The index is always written with `{merge:true}`, so two devices never overwrite each other's entries.
 - Each device appends to its own open chunk and starts a new one when it is full. A chunk written by another device is downloaded once; what a device has already seen is kept in IndexedDB under `cloudan`. A normal page load costs two reads (settings and the index). During an analysis run, uploads are held to one every `CL_AN_RUN`, with one more when the run ends.
 - "Clear saved analysis" clears the device only. The account keeps its copy and Games & filters offers to load it back (`CLD.anPull`). Only deleting the account removes analysis from it. If a chunk a device has seen is missing from the index, the device uploads its analysis again; it never deletes because of what another device did.
 - The first layout (`s/ix` and `an/00`..`0f`) is no longer read. `anDocs` still lists those documents so that deleting an account removes them.
-- Required Firestore rule: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`
+- The Firestore rules are in `firestore.rules`: each account reads and writes only `users/{uid}/**`. When a feature needs a new collection or field, change that file in the same commit and tell the owner to publish it in the Firebase console before the site is republished.
 - Settings merge per key, newest change wins. `LS.set` records the change time in `LSTS`; always write settings through `LS.set`, never `localStorage.setItem`, or the change will not sync.
 - Keys listed in `CL_LOCAL` (`src/parts/00_pre.js`) never leave the device. Add any new device-specific or secret key there.
 - Saved analysis is pooled across devices. Call `anDirty(key)` after storing a new `ev:` or `rv:` entry.
@@ -55,8 +58,21 @@ All of it is in `src/parts/13m_cloud.js`.
 
 - Settings and progress: `localStorage`, keys prefixed `cll.`. Analysis cache and downloaded engine files: IndexedDB database `cll`, store `kv`. Its keys: `ev:<site>:<id>:<depth>` and `rv:<site>:<id>` (analysis of a game), `last` (the raw games of the last pull), `prep` and `prep:N` (the prepared game list), `memo` (remembered mistake themes), `cloudan` (what this device has synced), `bin:*` (engine files). Backups hold `ev`, `rv` and `last` only.
 - The Lichess token (`cll.lctok`) is typed by the visitor, stays in their browser, is sent only to lichess.org, and is excluded from backups. Keep it that way.
-- For everyone: www.gstatic.com (Firebase SDK files). For signed-in users only: identitytoolkit.googleapis.com and securetoken.googleapis.com (sign-in), firestore.googleapis.com (saved data), and the project's firebaseapp.com sign-in window.
-- Outside requests the page makes for everyone: api.chess.com, lichess.org, tablebase.lichess.ovh, cdn.jsdelivr.net (Stockfish 17.1, onnxruntime-web, Maia 3 model), cdnjs.cloudflare.com (Stockfish 10), unpkg and Hugging Face (Maia fallbacks), Google Fonts. Do not add analytics, trackers or new third-party hosts without asking.
+- For everyone: www.gstatic.com (Firebase SDK files) and firestore.googleapis.com (the anonymous daily usage counters). For signed-in users only: identitytoolkit.googleapis.com and securetoken.googleapis.com (sign-in), firestore.googleapis.com for their saved data, and the project's firebaseapp.com sign-in window.
+- Outside requests the page makes for everyone: api.chess.com, lichess.org, tablebase.lichess.ovh, cdn.jsdelivr.net (Stockfish 17.1, onnxruntime-web, Maia 3 model), cdnjs.cloudflare.com (Stockfish 10), unpkg and Hugging Face (Maia fallbacks), Google Fonts. The site's own usage figures (below) are the only analytics. Do not add an outside analytics service, trackers or new third-party hosts without asking.
+
+## Usage figures and the Admin page
+
+The owner asked for these. All of it is in `src/parts/13p_admin.js`; the privacy page describes it to visitors and must stay in step with the code.
+
+- `daily/{day}` (day is the number of days since 1970, UTC): totals for everyone, signed in or not. Counters only: visits, browsers per day, new browsers, seconds, games analyzed, signed-in browsers, phone visits, five buckets for where a visit came from, and fifteen for which part of the site was opened. Nothing that identifies a visitor may ever be added here: no username, no address of the referring page, no identifier.
+- `usage/{uid}`: one small flat document per account: name, email, chess username and site, first and last visit, visits, active days, seconds, games in the library, games analyzed. Deleted with the account (`cloudDelete`).
+- Only the owner can read either collection. Who the owner is is decided by `firestore.rules` alone; the address is never put in the code or this repository. The page asks for the figures and shows them if the rules allow it; the Admin link in the account menu appears on a device once that has worked (`cll.adm`, device-only).
+- Everything the Admin page reads was written by other people's browsers. Force numbers with `adN`, cut and escape text, and keep the formula guard in `adCsv`.
+- A browser that sends Global Privacy Control or Do Not Track sends no daily counters (`utQuiet`).
+- Writes are kept few: one shortly after a visit starts, one every `UT_EVERY` while the page is in use, one when the tab is hidden. Waiting figures live in `cll.ut` (device-only). If the rules refuse a write, nothing is sent for `UT_DENY`.
+- A new counter needs three changes together: the code, the key lists and limits in `firestore.rules`, and the fake rules at the top of `cloud()` in `tests/run.py`. `tests/steps/admin.json` (with `CLOUD=1`) covers the owner, another account, a signed-out visitor and a browser that asks not to be tracked.
+- The rules can be checked for syntax with Firebase's own parser: `npm i eslint @firebase/eslint-plugin-security-rules`, then `eslint firestore.rules` with the plugin's `flat/recommended` config. That does not run them; only the Firebase console or emulator does.
 
 ## Return visits and big libraries
 
@@ -86,4 +102,4 @@ Black and white, like the pieces. Colour (green, red, orange, gold) only where i
 - The project is GPL-3.0 (`LICENSE`) because the board library is. The GitHub repository must be public, and the About page links to it.
 - Host the engine files and the Maia model on the site itself instead of public CDNs.
 - Bundle a puzzle set instead of calling the Lichess puzzle API.
-- Privacy and terms (`#privacy`) and About and credits (`#about`) live in `src/body.html`. Update both when data handling or third-party services change. Link `#privacy` from Google's sign-in consent screen. Test with real accounts on Safari, Firefox and phones.
+- Privacy and terms (`#privacy`) and About and credits (`#about`) live in `src/body.html`. Update both when data handling or third-party services change. Link `https://chesstuneup.com/#privacy` from Google's sign-in consent screen. Test with real accounts on Safari, Firefox and phones.

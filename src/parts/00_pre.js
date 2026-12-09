@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Saved settings. Keys in CL_LOCAL never leave this device; every other key carries a last-changed time in LSTS so a signed-in account can merge devices.
-const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams','skin2','lastsync']);
+const CL_LOCAL=new Set(['lctok','_ts','acct','cloud','engb','eng','maia','maiams','skin2','lastsync','ut','adm']);
 let CLD=null,LSTS=(()=>{try{return JSON.parse(localStorage.getItem('cll._ts'))||{}}catch(e){return{}}})();
 function LSCH(k,t){if(CL_LOCAL.has(k))return;LSTS[k]=t||Date.now();try{localStorage.setItem('cll._ts',JSON.stringify(LSTS))}catch(e){}if(CLD)CLD.kv()}
 function anDirty(k){if(CLD)CLD.an(k)}
